@@ -1365,11 +1365,16 @@
   }
   async function copyAllForms(btn) {
     if (!A || !forms) { toast("Nenhum Forms carregado neste navegador."); return; }
-    const list = currentList();
+    const visibleRows = [...document.querySelectorAll("#fList .fr[data-id]")];
+    const visibleList = visibleRows.map(row => byId.get(String(row.dataset.id))).filter(Boolean);
+    // Usa primeiro o filtro atual; se a UI já estiver mostrando linhas, usa exatamente essas linhas
+    // como fallback. Assim o botão acompanha a tela A VALIDAR e o validador escolhido.
+    const list = currentList().length ? currentList() : visibleList;
     if (!list.length) { toast("Não há pacotes na lista atual para copiar."); return; }
     selectedIds.clear();
     list.forEach(c => selectedIds.add(String(c.id)));
-    render();
+    if (currentList().length) render();
+    else visibleRows.forEach(row => row.classList.add("selected"));
     await copySelectedForms(btn);
   }
   $("#fCopySelected").onclick = e => copySelectedForms(e.currentTarget);
