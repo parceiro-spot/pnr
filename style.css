@@ -18,6 +18,8 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px}
 button,select{font:inherit;border:1px solid var(--ln);background:var(--sf);color:var(--tx);padding:8px 14px;border-radius:8px;cursor:pointer}
 button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 button.pri{background:var(--ac2);color:#fff;border-color:var(--ac2)}
+.copy-all-btn{background:#6b7573;color:#fff;border-color:#6b7573;box-shadow:0 3px 8px rgba(29,43,42,.2);font-weight:700}
+.copy-all-btn:hover{background:#56615f;border-color:#56615f;transform:translateY(-1px)}
 .filters{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin:16px 0}
 .filters small{display:block;color:var(--mu);margin-bottom:4px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.sp{flex:1}

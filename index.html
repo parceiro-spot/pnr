@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análise PNR</title>
-<link rel="stylesheet" href="style.css?v=20261118a">
+<link rel="stylesheet" href="style.css?v=20261201b">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -70,7 +70,7 @@ Consta uma informação em nosso sistema que não recebeu.
 <div><small>Data do último envio</small><select id="fDt"></select></div>
 <div><small>Buscar (todos os dias)</small><input id="fQ" type="search" title="Ao buscar, a data selecionada é ignorada e o termo é procurado em todas as datas e colunas carregadas do Forms." placeholder="ID, nome, base, motorista…"></div>
 <span class="sp"></span>
-<button id="fCopyIds">⧉ Copiar IDs da lista</button><button id="fCopySelected">⧉ Copiar selecionadas para o Forms</button><button id="fShot">📷 Baixar print</button><button id="fCopyPrint">📋 Copiar print</button><button id="fClear">↩ Desfazer alterações</button><button id="fUnhide" hidden>👁 Mostrar ocultos (0)</button><button id="fStCfg">🎨 Status e cores</button><button id="fDown" class="pri">⬇ BAIXAR FORMS</button>
+<button id="fCopyIds">⧉ Copiar IDs da lista</button><button id="fCopySelected">⧉ Copiar selecionadas para o Forms</button><button id="fCopyAll" class="copy-all-btn" title="Copiar todos os pacotes da lista atual para o Forms">⧉ COPIAR TUDO</button><button id="fShot">📷 Baixar print</button><button id="fCopyPrint">📋 Copiar print</button><button id="fClear">↩ Desfazer alterações</button><button id="fUnhide" hidden>👁 Mostrar ocultos (0)</button><button id="fStCfg">🎨 Status e cores</button><button id="fDown" class="pri">⬇ BAIXAR FORMS</button>
 </div>
 
 <div id="fPanel"><div id="fTitle"></div><div id="fList"></div><div class="frow c"><button id="fMore" hidden>Mostrar mais</button></div></div>
@@ -109,7 +109,7 @@ Consta uma informação em nosso sistema que não recebeu.
 <div id="dlInfo" class="msg"></div>
 <div class="frow"><button id="dlXlsx" class="pri">⬇ Baixar .xlsx com carimbo completo</button><button id="dlCopy">⧉ Copiar a partir do Validador</button><button id="dlClose">Fechar ✕</button></div>
 </div></div>
-<script src="script.js?v=20261118a"></script>
-<script src="forms.js?v=20261118a"></script>
-<script src="recebimento.js?v=20261118a"></script>
+<script src="script.js?v=20261201a"></script>
+<script src="forms.js?v=20261201a"></script>
+<script src="recebimento.js?v=20261201a"></script>
 </body></html>

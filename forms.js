@@ -1363,7 +1363,17 @@
     toast("Copiado: " + selectedHeaderNames().slice(0, 8).join(" → ") + ". Cole na célula VALIDADOR da primeira linha vazia do Forms.");
     updateSelectionHint();
   }
+  async function copyAllForms(btn) {
+    if (!A || !forms) { toast("Nenhum Forms carregado neste navegador."); return; }
+    const list = currentList();
+    if (!list.length) { toast("Não há pacotes na lista atual para copiar."); return; }
+    selectedIds.clear();
+    list.forEach(c => selectedIds.add(String(c.id)));
+    render();
+    await copySelectedForms(btn);
+  }
   $("#fCopySelected").onclick = e => copySelectedForms(e.currentTarget);
+  $("#fCopyAll").onclick = e => copyAllForms(e.currentTarget);
   $("#dlXlsx").onclick = async e => {
     const { rows, header, fname } = dayData(); if (!rows.length) return;
     const outHeader = pasteHeader(header);
