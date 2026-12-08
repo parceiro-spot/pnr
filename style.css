@@ -99,6 +99,9 @@ input[type=search]{min-width:200px}
 #fList.has-tratando .fr:not(.trat){filter:blur(4px);opacity:.38}
 #fList.has-tratando .fr.trat{position:fixed;left:50%;top:50%;width:min(1100px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;margin:0;transform:translate(-50%,-50%);z-index:21;background:var(--sf);box-shadow:0 0 0 3px rgba(230,161,0,.5),0 18px 60px rgba(0,0,0,.38)}
 .idv{font:700 17px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.02em}
+.idv.duplicate-id{color:#b3261e}
+.bad-id.duplicate-id{color:#b3261e}
+.same-id-warning{display:inline-block;margin:0 5px 0 8px;color:#d97706;font-size:11px;font-weight:800;line-height:1.2;text-transform:uppercase;vertical-align:middle}
 .c1 .mini{margin-left:6px}
 .c2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.c2 .mu{flex-basis:100%}
 .c3{font-size:13px;min-width:0}.c3 .why{margin-top:4px;color:#d9463b;font-size:12px}

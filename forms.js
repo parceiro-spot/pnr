@@ -203,9 +203,14 @@
       let code = "";
       for (let k = att.length - 1; k >= 0 && !code; k--) code = att[k].codes[0] || "";
       const recusas = att.filter(a => a.status === "RECUSADA").length;
+      // O cartão reúne as respostas do mesmo ID. Guarda a distância entre as duas
+      // últimas ocorrências na ordem do arquivo para avisar quando ele se repetiu abaixo.
+      const byFile = att.slice().sort((a, b) => a.i - b.i);
+      const duplicateAbove = byFile.length > 1 ? Math.max(1, byFile[byFile.length - 1].i - byFile[byFile.length - 2].i) : 0;
       cases.push({
         id, att, last, status: last.status, recusas, tent: att.length, code,
         regiao: code ? regionOf(code) : SEM_REG, dia: dayKey(last.ts), lote: att.some(a => a.ids.length > 1),
+        duplicateAbove,
         recusaMotivos: att.filter(a => a.status === "RECUSADA" && a.motRecusa).map(a => a.motRecusa)
       });
     }
@@ -1004,13 +1009,24 @@
     $("#fMore").hidden = list.length <= S.limit;
     $("#fMore").textContent = `Mostrar mais (${Math.min(100, list.length - S.limit)} de ${list.length - S.limit} restantes)`;
     const bad = A.invalid;
+    const badDuplicateNotice = (b, ix) => {
+      const key = N(b.idRaw);
+      if (!key) return "";
+      let prev = -1;
+      for (let j = ix - 1; j >= 0; j--) if (N(bad[j].idRaw) === key) { prev = j; break; }
+      if (prev < 0) return "";
+      const distance = ix - prev;
+      return `<span class="same-id-warning">${distance === 1 ? "O MESMO ID LOGO ACIMA" : `O MESMO ID ${distance} IDS ACIMA`}</span>`;
+    };
     $("#fBadBox").hidden = !bad.length;
     $("#fBadSum").textContent = `⚠️ ${bad.length} respostas sem ID válido de 11 dígitos (ID truncado, nome no lugar do ID…)`;
-    $("#fBad").innerHTML = bad.length ? `<table><tr><th>Data</th><th>Validador</th><th>ID digitado</th><th>Base</th><th>Motorista</th><th>Focal</th></tr>${bad.slice(0, 300).map(b => `<tr><td>${fmtDT(b.ts)}</td><td>${esc(b.validador)}</td><td>${esc(b.idRaw)}</td><td>${esc(b.baseRaw)}</td><td>${esc(b.motorista)}</td><td>${esc(b.focal)}</td></tr>`).join("")}</table>` : "";
+    $("#fBad").innerHTML = bad.length ? `<table><tr><th>Data</th><th>Validador</th><th>ID digitado</th><th>Base</th><th>Motorista</th><th>Focal</th></tr>${bad.slice(0, 300).map((b, ix) => { const notice = badDuplicateNotice(b, ix); return `<tr><td>${fmtDT(b.ts)}</td><td>${esc(b.validador)}</td><td><b class="bad-id${notice ? " duplicate-id" : ""}">${esc(b.idRaw)}</b>${notice}</td><td>${esc(b.baseRaw)}</td><td>${esc(b.motorista)}</td><td>${esc(b.focal)}</td></tr>`; }).join("")}</table>` : "";
   }
 
   function rowHtml(c) {
     const L = c.last, u = L.urls;
+    const sameIdNotice = c.duplicateAbove ? `<span class="same-id-warning">${c.duplicateAbove === 1 ? "O MESMO ID LOGO ACIMA" : `O MESMO ID ${c.duplicateAbove} IDS ACIMA`}</span>` : "";
+    const idClass = c.duplicateAbove ? "idv duplicate-id" : "idv";
     const rec = c.recusas === 0 ? "" : `<span class="rec ${c.recusas >= 3 ? "r3" : c.recusas === 2 ? "r2" : "r1"}">${c.recusas >= 3 ? "⚠ " : ""}${c.recusas}× recusada</span>`;
     const caso = `<div class="lgbox"><small>Abrir Logistic</small><div class="lgpair"><a class="btn pri" target="_blank" rel="noopener" href="${LOGISTIC_URL}" data-lg="${c.id}" title="Copia o ID e abre o Logistic no navegador normal">🌐 Normal ↗</a><button type="button" class="btn lgan" data-lga="${c.id}" title="Copia o link do Logistic para colar numa janela anônima">🕶 Anônimo</button></div></div>`;
     // Mensagens da aba "Mensagem Logistic" direto na linha: um clique copia a mensagem
@@ -1025,7 +1041,7 @@
     const mr = ["RECUSADA", "NÃO SUBIR"].includes(c.status) ? `<input class="mr" data-mr="${c.id}" placeholder="${c.status === "NÃO SUBIR" ? "Motivo da análise (escreva aqui)" : "Motivo da recusa (escreva aqui)"}" value="${esc(L.motRecusa)}">` : "";
     const hist = `<div class="h hh">${c.recusas}× recusada neste ID · ${c.tent} envio${c.tent > 1 ? "s" : ""}</div>` + c.att.map((a, ix) => ({ a, ix })).reverse().map(({ a, ix }) => `<div class="h"><span>${fmtDT(a.ts)}</span><span>${esc(a.validador) || "—"}</span><span class="bd ${BADGE[a.status] || ""}"${stStyle(a.status, "badge")}>${esc(badge(a.status))}</span><span>${esc(prettyMotivo(a.motivo)) || "—"}</span>${a.urls.length ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.urls[0])}" title="Abrir a foto desse envio">📷</a>` : ""}${a.motRecusa ? `<em>Motivo da recusa: ${esc(a.motRecusa)}</em>` : ""}</div>`).join("");
     return `<div class="fr${c.recusas >= 2 ? " hot" : ""}${L.edited ? " ed" : ""}${c.id === tratando ? " trat" : ""}${selectedIds.has(c.id) ? " selected" : ""}" data-id="${c.id}">
-  <div class="c1"><b class="idv">${c.id}</b><button class="mini" data-cp="${c.id}" title="Copiar ID">⧉</button><button class="mini remove-id" data-remove="${c.id}" title="Ocultar este ID: some da lista e não entra na cópia nem no BAIXAR FORMS">✕</button><div class="mu">${c.code ? esc(c.code) + " · " : ""}${esc(c.regiao)}${c.lote ? " · enviado em lote" : ""}</div>${L.focal ? `<div class="mu focal">Focal: ${esc(L.focal)}</div>` : ""}<button class="mini cpall" data-cpall="${c.id}" title="Copiar mensagem completa">⧉ Copiar mensagem ID, base e focal</button></div>
+  <div class="c1"><b class="${idClass}">${c.id}</b>${sameIdNotice}<button class="mini" data-cp="${c.id}" title="Copiar ID">⧉</button><button class="mini remove-id" data-remove="${c.id}" title="Ocultar este ID: some da lista e não entra na cópia nem no BAIXAR FORMS">✕</button><div class="mu">${c.code ? esc(c.code) + " · " : ""}${esc(c.regiao)}${c.lote ? " · enviado em lote" : ""}</div>${L.focal ? `<div class="mu focal">Focal: ${esc(L.focal)}</div>` : ""}<button class="mini cpall" data-cpall="${c.id}" title="Copiar mensagem completa">⧉ Copiar mensagem ID, base e focal</button></div>
   <div class="c2">${sel} ${rec}${L.edited ? ' <span class="edtag">✎ editado</span>' : ""}<div class="vrow">${vsel}</div><div class="mu">${c.tent} envio${c.tent > 1 ? "s" : ""} · último ${fmtDT(L.ts)}</div></div>
   <div class="c3"><div class="mot" title="${esc(L.motivo)}">${esc(prettyMotivo(L.motivo)) || "—"}</div><div class="mu">Motorista: ${esc(L.motorista) || "—"}</div>${c.id === tratando ? tratTag(c.id) : ""}${mr}</div>
   <div class="c4">${caso}${msgTrat}${evid}${c.tent > 1 ? `<button class="mini" data-h="${c.id}">Histórico (${c.tent})</button>` : ""}</div>
