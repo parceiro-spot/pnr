@@ -210,7 +210,7 @@
       cases.push({
         id, att, last, status: last.status, recusas, tent: att.length, code,
         regiao: code ? regionOf(code) : SEM_REG, dia: dayKey(last.ts), lote: att.some(a => a.ids.length > 1),
-        duplicateAbove,
+        sourceIndex: byFile[byFile.length - 1].i, duplicateAbove,
         recusaMotivos: att.filter(a => a.status === "RECUSADA" && a.motRecusa).map(a => a.motRecusa)
       });
     }
@@ -240,14 +240,14 @@
 
   // Linhas que vão para a cópia: UMA por pacote selecionado, sempre o envio ATUAL (o último),
   // nunca o histórico. Se o mesmo envio cobre vários IDs (lote), a linha sai uma vez só.
-  // Ordem cronológica (como o Forms registra), então várias linhas colam em sequência.
+  // Ordem exata das linhas do arquivo Forms, então várias linhas colam na mesma sequência da planilha.
   function currentRowIndexes(A, ids) {
     const want = ids instanceof Set ? ids : new Set(ids), seen = new Set(), picked = [];
     for (const c of A.cases) {
       if (!want.has(c.id) || seen.has(c.last.i)) continue;
       seen.add(c.last.i); picked.push(c.last);
     }
-    picked.sort((a, b) => ((a.ts ? a.ts.getTime() : 0) - (b.ts ? b.ts.getTime() : 0)) || a.i - b.i);
+    picked.sort((a, b) => a.i - b.i);
     return picked.map(l => l.i);
   }
 
@@ -934,12 +934,13 @@
     return true;
   };
   const rowTime = c => c.last?.ts instanceof Date ? c.last.ts.getTime() : 0;
-  const rowIndex = c => Number.isFinite(c.last?.i) ? c.last.i : 0;
+  const rowIndex = c => Number.isFinite(c.sourceIndex) ? c.sourceIndex : (Number.isFinite(c.last?.i) ? c.last.i : 0);
+  const sourceOrder = (a, b) => rowIndex(a) - rowIndex(b);
   const chronological = (a, b) => rowTime(a) - rowTime(b) || rowIndex(a) - rowIndex(b);
   const reverseChronological = (a, b) => rowTime(b) - rowTime(a) || rowIndex(a) - rowIndex(b);
   const sorters = {
     rec: (a, b) => b.recusas - a.recusas || chronological(a, b),
-    old: chronological,
+    old: sourceOrder,
     new: reverseChronological,
     base: (a, b) => (a.code || "~").localeCompare(b.code || "~", "pt-BR", { numeric: true }) || chronological(a, b)
   };
