@@ -210,7 +210,10 @@
       cases.push({
         id, att, last, status: last.status, recusas, tent: att.length, code,
         regiao: code ? regionOf(code) : SEM_REG, dia: dayKey(last.ts), lote: att.some(a => a.ids.length > 1),
-        sourceIndex: byFile[byFile.length - 1].i, duplicateAbove,
+        // A lista principal segue a ordem em que o ID apareceu pela primeira vez
+        // no Forms. Usar a última ocorrência fazia um ID repetido ser deslocado
+        // para baixo quando havia uma resposta/histórico posterior.
+        sourceIndex: byFile[0].i, duplicateAbove,
         recusaMotivos: att.filter(a => a.status === "RECUSADA" && a.motRecusa).map(a => a.motRecusa)
       });
     }
