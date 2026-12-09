@@ -248,10 +248,12 @@
     const want = ids instanceof Set ? ids : new Set(ids), seen = new Set(), picked = [];
     for (const c of A.cases) {
       if (!want.has(c.id) || seen.has(c.last.i)) continue;
-      seen.add(c.last.i); picked.push(c.last);
+      seen.add(c.last.i); picked.push({ first: Number.isFinite(c.sourceIndex) ? c.sourceIndex : c.last.i, row: c.last });
     }
-    picked.sort((a, b) => a.i - b.i);
-    return picked.map(l => l.i);
+    // O ID deve permanecer na posição da sua primeira aparição no Forms.
+    // Ordenar pelo último envio desloca IDs que possuem histórico para baixo.
+    picked.sort((a, b) => a.first - b.first || a.row.i - b.row.i);
+    return picked.map(x => x.row.i);
   }
 
   // Ordem EXATA das colunas da planilha do Forms: é a ordem do próprio arquivo baixado do Forms
