@@ -537,7 +537,12 @@
     if (lastHeader && lastHeader.length) { formsHeader = lastHeader.slice(); idb.set("forms_header", formsHeader).catch(() => { }); }
     const idsDe = rs => { rs = Array.isArray(rs) ? rs : []; const k = Core.colMap(rs).id; return rs.flatMap(r => k ? extractIds(r[k]) : []); };
     const idsAntes = new Set(idsDe(forms));
-    const r = mergeForms(incoming);
+    // A planilha anexada é a fonte definitiva da sequência. Quando já existe
+    // um Forms salvo no navegador, ainda preservamos históricos e edições,
+    // mas reordenamos os registros conforme as linhas do arquivo recebido.
+    // Sem esta opção, o IndexedDB antigo podia fazer o dashboard começar por
+    // um ID posterior (por exemplo, 48720462987 em vez de 48708790421).
+    const r = mergeForms(incoming, true);
     addFormAlerts(incoming, Core.colMap(incoming));
     const idsNovos = new Set(idsDe(r.rows).filter(id => !idsAntes.has(id)));
     $("#fs1").textContent = `${f.name} · ${incoming.length.toLocaleString("pt-BR")} linhas lidas · ${r.rows.length.toLocaleString("pt-BR")} salvas` +
