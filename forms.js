@@ -1198,12 +1198,46 @@
     clearTimeout(sheetTimers.get(id));
     sheetTimers.set(id, setTimeout(() => { sheetTimers.delete(id); syncSheetRow(id); }, wait));
   }
+  // Com a extensão da bolinha, o envio sai pelo Chrome com o login da empresa (serve para app da Web
+  // liberado só para "Qualquer pessoa em parceirospot.com.br"). Sem ela, a página tenta direto.
+  let extBridge = false, extSeq = 0;
+  const extWait = new Map();
+  window.addEventListener("message", e => {
+    if (e.source !== window || !e.data || e.data.source !== "analise-forms-extension") return;
+    if (e.data.type === "installed" || e.data.type === "sheet-bridge") extBridge = true;
+    if (e.data.type === "sheet-post-result") { const w = extWait.get(e.data.reqId); if (w) { extWait.delete(e.data.reqId); w(e.data); } }
+  });
+  function postViaExtension(body) {
+    return new Promise((resolve, reject) => {
+      const reqId = `s${Date.now()}_${++extSeq}`;
+      const timer = setTimeout(() => { extWait.delete(reqId); reject(new Error("a extensão não respondeu em 40 s")); }, 40000);
+      extWait.set(reqId, r => { clearTimeout(timer); if (r.ok) resolve(r); else reject(new Error(`a extensão não conseguiu enviar (${r.error || "erro"})`)); });
+      window.postMessage({ source: "analise-forms", type: "sheet-post", reqId, url: sheetUrl, body }, "*");
+    });
+  }
   async function postSheet(payload) {
-    // text/plain evita o "preflight" de CORS, que o Apps Script não responde
-    const r = await fetch(sheetUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ chave: sheetKey, ...payload }), redirect: "follow", cache: "no-store" });
-    if (!r.ok) throw new Error(`o Google respondeu HTTP ${r.status}`);
-    const txt = await r.text();
-    try { return JSON.parse(txt); } catch (e) { throw new Error(/<html/i.test(txt) ? "o link não é de um app da Web com acesso para \"Qualquer pessoa\"" : "resposta inválida do Apps Script"); }
+    const body = JSON.stringify({ chave: sheetKey, ...payload });
+    if (!extBridge) { window.postMessage({ source: "analise-forms", type: "sheet-ping" }, "*"); await new Promise(r => setTimeout(r, 400)); }
+    let status, txt;
+    if (extBridge) {
+      const r = await postViaExtension(body); status = r.status; txt = String(r.text || "");
+    } else {
+      let r;
+      // text/plain evita o "preflight" de CORS, que o Apps Script não responde
+      try { r = await fetch(sheetUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow", cache: "no-store" }); }
+      catch (e) {
+        throw new Error(/\/a\/macros\//.test(sheetUrl)
+          ? "o link é só da empresa e precisa da extensão da bolinha (versão 1.5.0) ligada nesta página. Se o painel é aberto como arquivo, ative “Permitir acesso a URLs de arquivo” na extensão"
+          : "o navegador bloqueou a resposta do Google. Confira se a implantação está com acesso para “Qualquer pessoa”");
+      }
+      status = r.status; txt = await r.text();
+    }
+    if (status < 200 || status >= 300) throw new Error(`o Google respondeu HTTP ${status}`);
+    try { return JSON.parse(txt); } catch (e) {
+      throw new Error(!/<html/i.test(txt) ? "resposta inválida do Apps Script"
+        : /ServiceLogin|AccountChooser|accounts\.google/i.test(txt) ? "o Google pediu login: entre no Chrome com a conta da empresa (parceirospot.com.br) e tente de novo"
+        : "o Apps Script respondeu uma página em vez de dados. Confira a implantação (Nova versão) e a função doPost");
+    }
   }
   async function syncSheetRow(id) {
     if (!sheetUrl || !A || !forms) return;

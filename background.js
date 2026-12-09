@@ -142,6 +142,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (message.type === "refresh-forms") {
       sendResponse(await refreshSource());
+      return;
+    }
+    if (message.type === "sheet-post") {
+      // Grava na planilha pelo Apps Script usando o login do Chrome: funciona mesmo quando a
+      // empresa só deixa o app da Web para "Qualquer pessoa em parceirospot.com.br".
+      const url = String(message.url || "");
+      if (!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(url)) {
+        sendResponse({ ok: false, error: "link do Apps Script inválido" });
+        return;
+      }
+      try {
+        const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: String(message.body || ""), credentials: "include", redirect: "follow", cache: "no-store" });
+        sendResponse({ ok: true, status: r.status, text: await r.text() });
+      } catch (e) {
+        sendResponse({ ok: false, error: String((e && e.message) || e) });
+      }
+      return;
     }
   })().catch(error => sendResponse({ error: String(error) }));
   return true;

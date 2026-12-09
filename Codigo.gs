@@ -49,7 +49,7 @@ function doGet() {
 
 // Mesmo "normalizar" do painel: sem acento, maiúsculo, só letras e números.
 function N_(s) {
-  return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 function aba_() {
