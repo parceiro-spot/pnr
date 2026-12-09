@@ -1208,7 +1208,7 @@
   $("#fQ").oninput = e => { S.q = e.target.value; S.limit = 100; A && render(); };
   $("#fMore").onclick = () => { S.limit += 100; render(); };
   $("#fCopyIds").onclick = e => {
-    const ids = A.cases.filter(c => matches(c)).sort(sorters[S.sort]).map(c => c.id);
+    const ids = [...document.querySelectorAll("#fList .fr[data-id]")].map(row => row.dataset.id);
     copy(ids.join("\n")); flash(e.target, `✓ ${ids.length} IDs copiados`);
   };
   // print da lista atual (status + regionais marcadas)
@@ -1368,8 +1368,19 @@
     const allHeaders = allHdrs();
     const tsCol = C.ts || allHeaders.find(isTimestampKey) || "Carimbo de data/hora";
     const header = copyHeader(allHeaders, C, tsCol);
-    // Só o envio ATUAL de cada pacote selecionado (1 selecionado = 1 linha; N selecionados = N linhas).
-    const rows = Core.currentRowIndexes(A, selectedIds).map(i => out[i]).filter(r => !rowHidden(r));
+    // A cópia segue a ordem EXATA em que os IDs selecionados aparecem
+    // no dashboard, de cima para baixo. A ordem do arquivo ou do Set pode
+    // ser diferente depois de filtrar por validador, regional ou busca.
+    const visibleIds = [...document.querySelectorAll("#fList .fr[data-id]")]
+      .map(row => String(row.dataset.id))
+      .filter(id => selectedIds.has(id));
+    const visibleSet = new Set(visibleIds);
+    const remainingIds = [...selectedIds].filter(id => !visibleSet.has(String(id)));
+    const orderedIds = [...visibleIds, ...remainingIds];
+    const rows = orderedIds.flatMap(id => {
+      const c = A.cases.find(x => String(x.id) === String(id));
+      return c && Number.isInteger(c.last?.i) ? [out[c.last.i]] : [];
+    }).filter(r => r && !rowHidden(r));
     return rows.map(r => header.map(h => cellTxt(exportValue(r, h)).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
   }
   function selectedHeaderNames() {
