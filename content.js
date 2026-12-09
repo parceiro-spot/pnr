@@ -145,6 +145,17 @@
     if (e.source !== window || !e.data) return;
     if (e.data.source === "analise-forms" && e.data.type === "set-extension-settings") { chrome.runtime.sendMessage({ type: "set-settings", settings: e.data.settings || {} }); return; }
     if (e.data.source !== "analise-forms") return;
+    if (e.data.type === "sheet-ping") { window.postMessage({ source: "analise-forms-extension", type: "sheet-bridge" }, "*"); return; }
+    if (e.data.type === "sheet-post") {
+      if (!document.getElementById("fSheetUrl")) return; // só a página do Análise Forms grava na planilha
+      const reqId = e.data.reqId;
+      chrome.runtime.sendMessage({ type: "sheet-post", url: e.data.url, body: e.data.body }, res => {
+        const err = chrome.runtime.lastError;
+        const out = err ? { ok: false, error: err.message } : (res || { ok: false, error: "a extensão não respondeu" });
+        window.postMessage({ source: "analise-forms-extension", type: "sheet-post-result", reqId, ...out }, "*");
+      });
+      return;
+    }
     if (e.data.type === "pending-cases") {
       chrome.runtime.sendMessage({ type: "pending-cases", items: e.data.items || [] }, response => {
         if (!chrome.runtime.lastError && response) { pendingCases = response.pending || []; pendingReady = true; render(); }

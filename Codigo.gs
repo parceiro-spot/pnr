@@ -1,26 +1,13 @@
-/**
- * Análise Forms — grava na planilha de respostas do Forms o que for mudado no painel
- * (STATUS DA EVIDÊNCIA, VALIDADOR e MOTIVO RESCUSA).
- *
- * Instalação (uma vez, por quem é dono ou editor da planilha de respostas):
- *  1. Abra a planilha de respostas do Forms > Extensões > Apps Script.
- *  2. Apague o que estiver no editor, cole este arquivo inteiro e troque a CHAVE abaixo.
- *  3. Salvar > Implantar > Nova implantação > tipo "App da Web".
- *       Executar como: Eu   |   Quem pode acessar: Qualquer pessoa
- *  4. Autorize, copie o link que termina em /exec e cole no painel, em
- *     "Gravar na planilha do Forms", junto com a mesma CHAVE. Clique em Testar.
- *
- * Ao mudar este código depois: Implantar > Gerenciar implantações > lápis > Versão: Nova versão
- * (assim o link /exec continua o mesmo).
- */
+// Análise Forms: grava na planilha de respostas do Forms o que for mudado no painel
+// (STATUS DA EVIDÊNCIA, VALIDADOR e MOTIVO RESCUSA).
+// Instalação: planilha de respostas > Extensões > Apps Script > cole TUDO > troque a CHAVE (com aspas) >
+// Salvar > Implantar > Gerenciar implantações > lápis > Versão: Nova versão > Implantar.
+const CHAVE = "pnr123456";
 
-// Troque por uma senha só da equipe. Sem ela, ninguém de fora consegue gravar.
-const CHAVE = "TROQUE-ESTA-CHAVE";
-
-// Nome da aba das respostas. Vazio = a aba ligada ao Forms (ou a primeira).
+// Nome da aba das respostas. Vazio = acha sozinho a aba com a coluna STATUS DA EVIDÊNCIA (a de mais linhas).
 const ABA = "";
 
-// O painel usa a COLUNA D como ID do pacote.
+// Se não houver coluna com o cabeçalho "ID", usa a COLUNA D.
 const COLUNA_ID = 4;
 
 function doPost(e) {
@@ -49,17 +36,34 @@ function doGet() {
 
 // Mesmo "normalizar" do painel: sem acento, maiúsculo, só letras e números.
 function N_(s) {
-  return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 function aba_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("este Apps Script não está dentro da planilha: abra a planilha de respostas > Extensões > Apps Script e cole lá");
   if (ABA) {
     const s = ss.getSheetByName(ABA);
-    if (!s) throw new Error('não achei a aba "' + ABA + '"');
+    if (!s) throw new Error('não achei a aba "' + ABA + '" na planilha "' + ss.getName() + '"');
     return s;
   }
-  return ss.getSheets().find(function (s) { return s.getFormUrl && s.getFormUrl(); }) || ss.getSheets()[0];
+  // A aba das respostas: a que tem a coluna STATUS DA EVIDÊNCIA e mais linhas (nunca uma aba vazia ligada ao Forms).
+  let melhor = null, max = -1;
+  ss.getSheets().forEach(function (s) {
+    const nc = s.getLastColumn(), nl = s.getLastRow();
+    if (nc < 1 || nl < 1) return;
+    const cab = s.getRange(1, 1, 1, nc).getDisplayValues()[0].map(N_);
+    if (!cab.some(function (k) { return k.indexOf("STATUSDAEVID") === 0; })) return;
+    if (nl > max) { max = nl; melhor = s; }
+  });
+  if (!melhor) throw new Error('nenhuma aba da planilha "' + ss.getName() + '" tem a coluna STATUS DA EVIDÊNCIA');
+  return melhor;
+}
+
+// Coluna do ID: a de cabeçalho "ID"; se não houver, a COLUNA_ID.
+function colunaId_(cab) {
+  const i = cab.map(N_).indexOf("ID");
+  return i >= 0 ? i + 1 : COLUNA_ID;
 }
 
 // Acha as colunas pelas mesmas regras do painel. "pedidas" = nomes que o painel viu no CSV.
@@ -86,7 +90,7 @@ function testar() {
   const cab = s.getRange(1, 1, 1, s.getLastColumn()).getDisplayValues()[0];
   const c = colunas_(cab, {});
   const nome = function (i) { return i >= 0 ? cab[i] : ""; };
-  return { ok: true, aba: s.getName(), linhas: Math.max(0, s.getLastRow() - 1), colunas: { status: nome(c.status), validador: nome(c.validador), motivo: nome(c.motivo) } };
+  return { ok: true, aba: s.getParent().getName() + " › " + s.getName(), linhas: Math.max(0, s.getLastRow() - 1), colunas: { status: nome(c.status), validador: nome(c.validador), motivo: nome(c.motivo) } };
 }
 
 // [ano, mês, dia, hora, min, seg] da célula de carimbo, no fuso da planilha (é o que o CSV mostra)
@@ -102,21 +106,21 @@ function gravar(req) {
   const campos = req.campos || {};
   const s = aba_(), tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   const ult = s.getLastRow(), ncol = s.getLastColumn();
-  if (ult < 2) throw new Error("a planilha está vazia");
+  if (ult < 2) throw new Error('a aba "' + s.getName() + '" está vazia');
   const cab = s.getRange(1, 1, 1, ncol).getDisplayValues()[0];
   const pedidas = {};
   Object.keys(campos).forEach(function (f) { pedidas[f] = campos[f].coluna; });
   const c = colunas_(cab, pedidas);
 
-  // linhas cujo ID (coluna D) contém este ID de 11 dígitos
-  const ids = s.getRange(2, COLUNA_ID, ult - 1, 1).getDisplayValues();
+  // linhas cujo ID contém este ID de 11 dígitos
+  const ids = s.getRange(2, colunaId_(cab), ult - 1, 1).getDisplayValues();
   const tss = s.getRange(2, c.ts + 1, ult - 1, 1).getValues();
   const cand = [];
   for (let i = 0; i < ids.length; i++) {
     const toks = String(ids[i][0]).match(/\d+/g) || [];
     if (toks.indexOf(id) >= 0) cand.push(i);
   }
-  if (!cand.length) throw new Error("o ID " + id + " não está na planilha");
+  if (!cand.length) throw new Error("o ID " + id + ' não está na aba "' + s.getName() + '"');
 
   // escolhe a resposta com o mesmo carimbo de data/hora (a última resposta daquele ID no painel)
   let alvo = -1;

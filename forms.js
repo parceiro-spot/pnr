@@ -248,10 +248,9 @@
     const want = ids instanceof Set ? ids : new Set(ids), seen = new Set(), picked = [];
     for (const c of A.cases) {
       if (!want.has(c.id) || seen.has(c.last.i)) continue;
-      seen.add(c.last.i); picked.push({ first: Number.isFinite(c.sourceIndex) ? c.sourceIndex : c.last.i, row: c.last });
+      seen.add(c.last.i); picked.push({ first: c.last.i, row: c.last });
     }
-    // O ID deve permanecer na posição da sua primeira aparição no Forms.
-    // Ordenar pelo último envio desloca IDs que possuem histórico para baixo.
+    // Mesma sequência da planilha: cada pacote na linha do seu envio atual.
     picked.sort((a, b) => a.first - b.first || a.row.i - b.row.i);
     return picked.map(x => x.row.i);
   }
@@ -944,7 +943,8 @@
     return true;
   };
   const rowTime = c => c.last?.ts instanceof Date ? c.last.ts.getTime() : 0;
-  const rowIndex = c => Number.isFinite(c.sourceIndex) ? c.sourceIndex : (Number.isFinite(c.last?.i) ? c.last.i : 0);
+  // Mesma sequência da planilha: o pacote fica na linha do envio atual (o último). ID reenviado desce junto com a linha nova.
+  const rowIndex = c => Number.isFinite(c.last?.i) ? c.last.i : (Number.isFinite(c.sourceIndex) ? c.sourceIndex : 0);
   const sourceOrder = (a, b) => rowIndex(a) - rowIndex(b);
   const chronological = (a, b) => rowTime(a) - rowTime(b) || rowIndex(a) - rowIndex(b);
   const reverseChronological = (a, b) => rowTime(b) - rowTime(a) || rowIndex(a) - rowIndex(b);
@@ -1177,6 +1177,140 @@
   function keepEdit(c, ed) {
     if (ed.s === undefined && ed.m === undefined && ed.v === undefined) delete edits[c.id]; else { ed.at = Date.now(); edits[c.id] = ed; } // 'at' = quando você mexeu (usado no BAIXAR FORMS)
     store.set("forms_edits", edits);
+    queueSheetSync(c.id);
+  }
+
+  // ---------- gravar na planilha do Forms (Apps Script) ----------
+  // O link "publicado na web" só deixa LER. Para escrever, a planilha tem um Apps Script (apps-script/Codigo.gs)
+  // publicado como app da Web; cada mudança de status, validador ou motivo é mandada para ele.
+  // Para não apagar o que outra pessoa fez, cada campo vai com o valor "de" (o que esperamos estar lá):
+  // se na planilha estiver outra coisa, ela não é sobrescrita e o painel avisa.
+  let sheetUrl = store.get("forms_sheet_url", ""), sheetKey = store.get("forms_sheet_key", "");
+  let sheetSent = store.get("forms_sheet_sent", {});   // "ID|carimbo" -> { campo: { para, base } } já gravados por aqui
+  let sheetQueue = new Set(store.get("forms_sheet_queue", [])); // IDs que falharam e precisam ser regravados
+  const sheetTimers = new Map(), sheetBusy = new Map();
+  const sheetStatusEl = $("#fSheetStatus"), sheetRetryBtn = $("#fSheetRetry");
+  const setSheetStatus = (kind, text) => { if (!sheetStatusEl) return; sheetStatusEl.classList.remove("ok", "error"); if (kind) sheetStatusEl.classList.add(kind); sheetStatusEl.textContent = text; };
+  const saveSheetQueue = () => { store.set("forms_sheet_queue", [...sheetQueue]); if (sheetRetryBtn) { sheetRetryBtn.hidden = !sheetQueue.size; sheetRetryBtn.textContent = `⟳ Gravar pendentes (${sheetQueue.size})`; } };
+  const sheetStatusOut = s => (normStatus(s) === "NÃO SUBIR" ? "EM ANALISE" : String(s)); // a planilha usa EM ANALISE, sem acento
+  function queueSheetSync(id, wait = 1200) {
+    if (!sheetUrl) return;
+    clearTimeout(sheetTimers.get(id));
+    sheetTimers.set(id, setTimeout(() => { sheetTimers.delete(id); syncSheetRow(id); }, wait));
+  }
+  // Com a extensão da bolinha, o envio sai pelo Chrome com o login da empresa (serve para app da Web
+  // liberado só para "Qualquer pessoa em parceirospot.com.br"). Sem ela, a página tenta direto.
+  let extBridge = false, extSeq = 0;
+  const extWait = new Map();
+  window.addEventListener("message", e => {
+    if (e.source !== window || !e.data || e.data.source !== "analise-forms-extension") return;
+    if (e.data.type === "installed" || e.data.type === "sheet-bridge") extBridge = true;
+    if (e.data.type === "sheet-post-result") { const w = extWait.get(e.data.reqId); if (w) { extWait.delete(e.data.reqId); w(e.data); } }
+  });
+  function postViaExtension(body) {
+    return new Promise((resolve, reject) => {
+      const reqId = `s${Date.now()}_${++extSeq}`;
+      const timer = setTimeout(() => { extWait.delete(reqId); reject(new Error("a extensão não respondeu em 40 s")); }, 40000);
+      extWait.set(reqId, r => { clearTimeout(timer); if (r.ok) resolve(r); else reject(new Error(`a extensão não conseguiu enviar (${r.error || "erro"})`)); });
+      window.postMessage({ source: "analise-forms", type: "sheet-post", reqId, url: sheetUrl, body }, "*");
+    });
+  }
+  async function postSheet(payload) {
+    const body = JSON.stringify({ chave: sheetKey, ...payload });
+    if (!extBridge) { window.postMessage({ source: "analise-forms", type: "sheet-ping" }, "*"); await new Promise(r => setTimeout(r, 400)); }
+    let status, txt;
+    if (extBridge) {
+      const r = await postViaExtension(body); status = r.status; txt = String(r.text || "");
+    } else {
+      let r;
+      // text/plain evita o "preflight" de CORS, que o Apps Script não responde
+      try { r = await fetch(sheetUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow", cache: "no-store" }); }
+      catch (e) {
+        throw new Error(/\/a\/macros\//.test(sheetUrl)
+          ? "o link é só da empresa e precisa da extensão da bolinha (versão 1.5.0) ligada nesta página. Se o painel é aberto como arquivo, ative “Permitir acesso a URLs de arquivo” na extensão"
+          : "o navegador bloqueou a resposta do Google. Confira se a implantação está com acesso para “Qualquer pessoa”");
+      }
+      status = r.status; txt = await r.text();
+    }
+    if (status < 200 || status >= 300) throw new Error(`o Google respondeu HTTP ${status}`);
+    try { return JSON.parse(txt); } catch (e) {
+      throw new Error(!/<html/i.test(txt) ? "resposta inválida do Apps Script"
+        : /ServiceLogin|AccountChooser|accounts\.google/i.test(txt) ? "o Google pediu login: entre no Chrome com a conta da empresa (parceirospot.com.br) e tente de novo"
+        : `o Apps Script respondeu uma página em vez de dados. Confira a implantação (Nova versão). O Google disse: “${txt.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220)}”`);
+    }
+  }
+  async function syncSheetRow(id) {
+    if (!sheetUrl || !A || !forms) return;
+    if (sheetBusy.get(id)) { queueSheetSync(id, 800); return; } // um envio por ID de cada vez, na ordem
+    const c = byId.get(String(id)); if (!c) { sheetQueue.delete(id); saveSheetQueue(); return; }
+    const l = c.last, C = A.cols, raw = forms[l.i] || {}, key = `${c.id}|${tOf(c)}`;
+    const cols = { status: C.status, motivo: C.recusa, validador: C.validador };
+    const orig = { status: C.status ? String(raw[C.status] ?? "") : "", motivo: C.recusa ? String(raw[C.recusa] ?? "") : "", validador: C.validador ? String(raw[C.validador] ?? "") : "" };
+    const want = {
+      status: l.statusOut !== undefined ? sheetStatusOut(l.statusOut) : orig.status,
+      motivo: l.motOut !== undefined ? String(l.motOut) : orig.motivo,
+      validador: l.valOut !== undefined ? String(l.valOut) : orig.validador
+    };
+    const sent = sheetSent[key] || {}, campos = {};
+    for (const f of Object.keys(want)) {
+      // se a cópia da planilha aqui não mudou desde o último envio, lá está o que mandamos; se mudou (Ao Vivo atualizou), vale a cópia nova
+      const base = sent[f] && sent[f].base === orig[f] ? sent[f].para : orig[f];
+      if (want[f] !== base) campos[f] = { de: base, para: want[f], coluna: cols[f] || "" };
+    }
+    if (!Object.keys(campos).length) { sheetQueue.delete(id); saveSheetQueue(); return; }
+    const d = l.ts instanceof Date ? l.ts : null;
+    sheetBusy.set(id, true);
+    setSheetStatus("", `Gravando ${c.id} na planilha…`);
+    try {
+      const res = await postSheet({ acao: "gravar", id: c.id, carimbo: d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()] : null, campos });
+      if (!res || !res.ok) throw new Error((res && res.erro) || "o Apps Script recusou");
+      const ent = sheetSent[key] || {};
+      for (const f of res.gravados || []) ent[f] = { para: campos[f].para, base: orig[f] };
+      sheetSent[key] = ent; store.set("forms_sheet_sent", sheetSent);
+      sheetQueue.delete(id); saveSheetQueue();
+      const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      if (res.erros && res.erros.length) {
+        setSheetStatus("error", `${c.id}: a planilha recusou ${res.erros.join("; ")}`);
+        toast(`⚠ ${c.id}: a planilha recusou ${res.erros.join("; ")}`);
+      } else if (res.conflitos && res.conflitos.length) {
+        const txt = res.conflitos.map(x => `${x.campo} já está “${x.atual || "vazio"}”`).join(", ");
+        setSheetStatus("error", `${c.id}: não sobrescrevi, na planilha ${txt} (alguém mudou). Clique em Atualizar Forms Ao Vivo.`);
+        toast(`⚠ ${c.id}: na planilha ${txt}. Não sobrescrevi; atualize o Ao Vivo.`);
+      } else {
+        setSheetStatus("ok", `✓ ${c.id} gravado na planilha (linha ${res.linha}) às ${hora}.${sheetQueue.size ? ` ${sheetQueue.size} pendente(s).` : ""}`);
+      }
+    } catch (e) {
+      sheetQueue.add(id); saveSheetQueue();
+      setSheetStatus("error", `Não gravei ${c.id} na planilha: ${e.message || e}. Ficou em “Gravar pendentes”.`);
+      toast(`⚠ ${c.id} NÃO foi para a planilha: ${e.message || e}`);
+    } finally { sheetBusy.delete(id); }
+  }
+  async function retrySheetQueue() { for (const id of [...sheetQueue]) await syncSheetRow(id); }
+  if ($("#fSheetUrl")) {
+    $("#fSheetUrl").value = sheetUrl; $("#fSheetKey").value = sheetKey; saveSheetQueue();
+    if (sheetUrl) setSheetStatus("ok", `Ligado: cada mudança de status, validador ou motivo vai para a planilha.${sheetQueue.size ? ` ${sheetQueue.size} pendente(s).` : ""}`);
+    const readSheetInputs = () => {
+      const u = $("#fSheetUrl").value.trim();
+      if (u && !/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) throw new Error("o link precisa ser do Apps Script (https://script.google.com/macros/s/…/exec).");
+      sheetUrl = u; sheetKey = $("#fSheetKey").value.trim();
+      store.set("forms_sheet_url", sheetUrl); store.set("forms_sheet_key", sheetKey);
+    };
+    $("#fSheetSave").onclick = () => {
+      try { readSheetInputs(); setSheetStatus(sheetUrl ? "ok" : "", sheetUrl ? "Salvo. Clique em Testar para conferir a ligação com a planilha." : "Desligado: as alterações ficam só neste navegador."); }
+      catch (e) { setSheetStatus("error", e.message); }
+    };
+    $("#fSheetTest").onclick = async () => {
+      try { readSheetInputs(); } catch (e) { setSheetStatus("error", e.message); return; }
+      if (!sheetUrl) { setSheetStatus("error", "Cole o link do Apps Script primeiro."); return; }
+      setSheetStatus("", "Testando…");
+      try {
+        const res = await postSheet({ acao: "testar" });
+        if (!res.ok) throw new Error(res.erro || "recusado");
+        setSheetStatus("ok", `✓ Ligado à aba “${res.aba}” (${res.linhas} respostas). Colunas: status “${res.colunas.status || "não achei"}”, validador “${res.colunas.validador || "não achei"}”, motivo “${res.colunas.motivo || "não achei"}”.`);
+        if (sheetQueue.size) retrySheetQueue();
+      } catch (e) { setSheetStatus("error", `Falhou: ${e.message || e}`); }
+    };
+    if (sheetRetryBtn) sheetRetryBtn.onclick = () => retrySheetQueue();
   }
   function saveReason(el, final) {
     const c = byId.get(el.dataset.mr); if (!c) return;
@@ -1272,7 +1406,11 @@
   $("#fUnhide").onclick = () => { hiddenMap = {}; saveHidden(); selectedIds.clear(); render(); toast("Os IDs ocultos voltaram para a lista."); };
   $("#fClear").onclick = () => {
     if (!A || !Object.keys(edits).length) return;
-    if (confirm("Desfazer todas as alterações de status e motivo feitas aqui?")) { edits = {}; store.set("forms_edits", edits); reanalyze(); render(); }
+    if (confirm("Desfazer todas as alterações de status e motivo feitas aqui?")) {
+      const ids = Object.keys(edits);
+      edits = {}; store.set("forms_edits", edits); reanalyze(); render();
+      ids.forEach(id => queueSheetSync(id, 300)); // o que já foi gravado na planilha volta ao valor original
+    }
   };
   async function saveBlob(blob, name) {
     try { const D = window.claude && await claude.use("downloads"); if (D) { await D.save({ filename: name, data: blob }); return; } }
