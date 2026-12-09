@@ -30,19 +30,3 @@ Na janela, os pacotes **A VALIDAR** têm prioridade e aparecem mesmo se não for
 A janela também tem **↻ Atualizar**, que aciona o mesmo botão manual do Análise Forms, sem criar atualização automática. Use **Ctrl+clique** para selecionar IDs e depois **Ctrl+C** ou **⧉ Copiar selecionados** para copiar uma ID por linha.
 
 Quando a resposta tiver evidência vinculada, aparece **📷 Foto**. No detalhe do pacote também ficam os links **Ver foto**, que abrem a evidência em uma nova aba.
-
-## Gravar as alterações na planilha do Forms
-
-O link "Forms Ao Vivo" (CSV publicado) só **lê** a planilha. Para que status, validador e motivo da recusa
-mudados no painel (ou pela bolinha da extensão) também apareçam na planilha de respostas do Forms:
-
-1. Abra a **planilha de respostas** do Forms › **Extensões › Apps Script**.
-2. Cole o conteúdo de `apps-script/Codigo.gs` e troque a `CHAVE` por uma senha da equipe.
-3. **Implantar › Nova implantação › App da Web** — Executar como: **Eu** · Quem pode acessar: **Qualquer pessoa**. Autorize.
-4. Copie o link que termina em `/exec`.
-5. No painel, em **Gravar na planilha do Forms**, cole o link e a chave › **Salvar** › **Testar**.
-
-A partir daí cada mudança vai para a planilha (na resposta mais recente daquele ID). Se alguém tiver mudado
-aquele campo na planilha antes, ele **não é sobrescrito** e o painel avisa para clicar em Atualizar Forms Ao Vivo.
-Se a internet falhar, a mudança fica em **⟳ Gravar pendentes**. Cada pessoa que usa o painel faz o passo 5 no seu navegador.
-"Em análise" é gravado como `EM ANALISE`, igual ao BAIXAR FORMS.

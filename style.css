@@ -70,11 +70,6 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ac)}
 #fLiveStatus{grid-column:1/-1;min-width:0;font-size:13px}
 #fLiveStatus.ok{color:var(--ac);font-weight:600}
 #fLiveStatus.error{color:#b3261e;font-weight:600}
-.sheet-fields{display:grid;grid-template-columns:minmax(220px,1fr) minmax(120px,200px);gap:10px;min-width:0}
-#fSheetStatus{grid-column:1/-1;min-width:0;font-size:13px}
-#fSheetStatus.ok{color:var(--ac);font-weight:600}
-#fSheetStatus.error{color:#b3261e;font-weight:600}
-@media(max-width:780px){.sheet-fields{grid-template-columns:1fr}}
 @media(max-width:780px){.live-refresh{grid-template-columns:1fr}.live-actions button{flex:1 1 auto}}
 
 /* ===== Análise Forms ===== */

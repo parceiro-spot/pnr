@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análise PNR</title>
-<link rel="stylesheet" href="style.css?v=20261209b">
+<link rel="stylesheet" href="style.css?v=20261208a">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -56,12 +56,6 @@ Consta uma informação em nosso sistema que não recebeu.
 <label class="live-url-label" for="fLiveUrl">Link do Forms Ao Vivo (CSV)<input id="fLiveUrl" type="url" inputmode="url" autocomplete="url" placeholder="Cole aqui o link publicado do CSV"></label>
 <div class="live-actions"><button type="button" id="fLiveSave">Salvar link</button><button type="button" id="fLivePause" aria-pressed="false">Ⅱ Pausar Ao Vivo</button><button type="button" id="fLiveRefresh" class="pri" aria-describedby="fLiveStatus">↻ Atualizar Forms Ao Vivo</button></div>
 <span id="fLiveStatus" class="mu" role="status" aria-live="polite">Cole o link CSV e salve. A atualização é manual; o anexo ODS continua disponível abaixo.</span>
-</div>
-<div class="live-refresh sheet-sync" aria-label="Gravar alterações na planilha do Forms">
-<div class="sheet-fields"><label class="live-url-label" for="fSheetUrl">Gravar na planilha do Forms (link do Apps Script)<input id="fSheetUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
-<label class="live-url-label" for="fSheetKey">Chave<input id="fSheetKey" type="password" autocomplete="off" placeholder="a mesma do Apps Script"></label></div>
-<div class="live-actions"><button type="button" id="fSheetSave">Salvar</button><button type="button" id="fSheetTest">Testar</button><button type="button" id="fSheetRetry" hidden>⟳ Gravar pendentes</button></div>
-<span id="fSheetStatus" class="mu" role="status" aria-live="polite">Desligado: status, validador e motivo ficam só neste navegador. Cole o link do Apps Script para gravar na planilha.</span>
 </div>
 <div class="drops">
 <label class="drop" id="fd1"><b id="fb1">1 · Forms (.ods / .xlsx / .csv)</b><span id="fs1">clique ou arraste aqui</span><input type="file" accept=".ods,.xlsx,.xls,.csv" hidden id="ff1"></label>
@@ -117,6 +111,6 @@ Consta uma informação em nosso sistema que não recebeu.
 <div class="frow"><button id="dlXlsx" class="pri">⬇ Baixar .xlsx com carimbo completo</button><button id="dlCopy">⧉ Copiar a partir do Validador</button><button id="dlClose">Fechar ✕</button></div>
 </div></div>
 <script src="script.js?v=20261201a"></script>
-<script src="forms.js?v=20261209b"></script>
+<script src="forms.js?v=20261209a"></script>
 <script src="recebimento.js?v=20261201a"></script>
 </body></html>
