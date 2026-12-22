@@ -407,11 +407,6 @@
 
   // navegação entre as abas
   document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
-    if (b.dataset.v !== "viewLost" && document.body.classList.contains("presentation-mode")) {
-      presentation = false;
-      document.body.classList.remove("presentation-mode");
-      const pb = $("#pPresentation"); if (pb) { pb.textContent = "APRESENTAÇÃO"; pb.setAttribute("aria-pressed", "false"); }
-    }
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
     document.querySelectorAll("#nav button").forEach(x => { $("#" + x.dataset.v).hidden = x.dataset.v !== b.dataset.v; });
   });

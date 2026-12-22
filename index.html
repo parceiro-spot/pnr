@@ -8,15 +8,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head><body><main>
-<div class="top"><div class="brand-lockup"><img src="mascote-parceiro-spot.png" alt=""><h1>Análise PNR</h1></div><button id="theme"></button></div>
+<div class="top"><h1>Análise PNR</h1><button id="theme"></button></div>
 <nav class="nav" id="nav"><button data-v="viewLost">📦 Análise PNR</button><button data-v="viewForms" class="on">📋 Análise Forms</button><button data-v="viewRecebimento">✅ Análise Recebimento</button></nav>
 <section id="viewLost" hidden>
-<p class="sub">Suba as duas planilhas principais. A planilha de Motoristas/Bandejas é opcional e preenche automaticamente o nome no detalhe quando contém o ID da bandeja/rota. O site refaz o seu tutorial (filtro de status, PROCX da rota no BSC, bases BRN/Null/ND) e monta os gráficos da Análise PNR.</p>
+<p class="sub">Suba as duas planilhas. O site refaz o seu tutorial (filtro de status, PROCX da rota no BSC, bases BRN/Null/ND) e monta os gráficos da Análise PNR.</p>
 
 <div class="drops">
-<label class="drop" id="d1"><b>1 · LOGISTICS_PNR (.csv / .xlsx)</b><span id="s1">clique ou arraste aqui</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f1"></label>
-<label class="drop" id="d2"><b>2 · SRM BSC Delivery Success (.csv / .xlsx)</b><span id="s2">clique ou arraste aqui</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f2"></label>
-<label class="drop" id="d3"><b>3 · Motoristas / Bandejas (.csv / .xlsx)</b><span id="s3">opcional · clique ou arraste aqui</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f3"></label>
+<label class="drop" id="d1"><b>1 · LOGISTICS_PNR (.csv)</b><span id="s1">clique ou arraste aqui</span><input type="file" accept=".csv" hidden id="f1"></label>
+<label class="drop" id="d2"><b>2 · SRM BSC Delivery Success (.csv)</b><span id="s2">clique ou arraste aqui</span><input type="file" accept=".csv" hidden id="f2"></label>
 </div>
 <div id="info" class="msg"></div>
 
@@ -27,10 +26,8 @@
 <div><small>Tipo de base</small><div id="fTipo" class="seg"></div></div>
 <div><small>Regional</small><select id="fRegional"><option value="TODAS">Todas as regionais</option></select></div>
 <div><small>Data do caso</small><select id="fData"></select></div>
-<div><small>Buscar PNR, rota/bandeja ou motorista</small><input id="pQ" type="search" placeholder="ID da PNR, ID da rota ou motorista…" title="Ao buscar, a data selecionada é ignorada."></div>
 <span class="sp"></span>
-<div class="period-control"><small>Período dos gráficos</small><div id="pPeriod" class="seg"><button type="button" data-period="data" class="on">DATA</button><button type="button" data-period="quinzena">QUINZENA</button><button type="button" data-period="mes">MÊS</button></div></div>
-<button id="pPresentation" type="button" class="presentation-btn">APRESENTAÇÃO</button><button id="pnrDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="bShot">📷 Baixar print</button><button id="bCopy">📋 Copiar print</button>
+<button id="pnrDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="bShot">📷 Baixar print</button><button id="bCopy">📋 Copiar print</button>
 </div>
 <div id="panel"></div>
 </div>
@@ -119,7 +116,7 @@ Consta uma informação em nosso sistema que não recebeu.
 <div id="dlInfo" class="msg"></div>
 <div class="frow"><button id="dlXlsx" class="pri">⬇ Baixar .xlsx com carimbo completo</button><button id="dlCopy">⧉ Copiar a partir do Validador</button><button id="dlClose">Fechar ✕</button></div>
 </div></div>
-<script src="script.js?v=20261216b"></script>
+<script src="script.js?v=20261201a"></script>
 <script src="forms.js?v=20261209b"></script>
 <script src="recebimento.js?v=20261201a"></script>
 </body></html>
