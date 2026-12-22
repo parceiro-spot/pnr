@@ -407,6 +407,11 @@
 
   // navegação entre as abas
   document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+    if (b.dataset.v !== "viewLost" && document.body.classList.contains("presentation-mode")) {
+      presentation = false;
+      document.body.classList.remove("presentation-mode");
+      const pb = $("#pPresentation"); if (pb) { pb.textContent = "APRESENTAÇÃO"; pb.setAttribute("aria-pressed", "false"); }
+    }
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
     document.querySelectorAll("#nav button").forEach(x => { $("#" + x.dataset.v).hidden = x.dataset.v !== b.dataset.v; });
   });
@@ -1591,6 +1596,11 @@
   const savedMsgs = store.get("forms_msgs", null);
   const oldCustomMsgs = store.get("forms_custom_msgs", []);
   let MSGS = savedMsgs !== null ? validMsgs(savedMsgs) : DEFAULT_MSGS.concat(validMsgs(oldCustomMsgs));
+  // Mensagens fixas: entram também para quem já tinha a lista salva no navegador.
+  [
+    ["Acareação Física", "Cliente confirma recebimento do produto por meio de acareação física."],
+    ["Endereço errado", "Erro do buyer, o comprador cadastrou o endereço errado para entrega do produto."]
+  ].forEach(f => { if (!MSGS.some(m => m[0].trim().toLowerCase() === f[0].toLowerCase())) MSGS.push(f); });
   function persistMsgs() {
     store.set("forms_msgs", MSGS);
     // Mantém compatibilidade com versões anteriores que só salvavam mensagens adicionadas.

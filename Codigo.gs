@@ -2,7 +2,7 @@
 // (STATUS DA EVIDÊNCIA, VALIDADOR e MOTIVO RESCUSA).
 // Instalação: planilha de respostas > Extensões > Apps Script > cole TUDO > troque a CHAVE (com aspas) >
 // Salvar > Implantar > Gerenciar implantações > lápis > Versão: Nova versão > Implantar.
-const CHAVE = "pnr123456";
+const CHAVE = "ps12345";
 
 // Nome da aba das respostas. Vazio = acha sozinho a aba com a coluna STATUS DA EVIDÊNCIA (a de mais linhas).
 const ABA = "";

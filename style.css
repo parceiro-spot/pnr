@@ -307,3 +307,262 @@ body.dates-hidden .date-field,body.dates-hidden .date-context{color:#7b8581!impo
 .receb-val[data-val="VITOR MENDES"]{background:#3a3a3a;color:#e8e8e8}
 .receb-val[data-val="LUIZA FRANCA"]{background:#fbd0d0;color:#b3261e}
 .receb-val[data-val="EDUARDA CARVALHO"]{background:#6a45a8;color:#fff}
+
+/* ===== Identidade visual Parceiro Spot ===== */
+:root{--bg:#f4f8f1;--sf:#ffffff;--tx:#173b2a;--mu:#688072;--ln:#d9e7d8;--ac:#54ad25;--ac2:#26763b;--spot-dark:#123d29;--spot-lime:#9dde2d;--spot-soft:#eaf6e5;--spot-shadow:0 12px 32px rgba(33,86,42,.10)}
+*{scrollbar-color:#b8d8aa #f1f7ee}
+body{background:radial-gradient(circle at 100% 0%,#e4f4d9 0,transparent 30%),linear-gradient(180deg,#f8fbf6 0%,#eef6eb 100%);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+main{max-width:1440px;padding:24px 26px 72px}
+.top{position:relative;min-height:76px;padding:8px 18px;border:1px solid rgba(84,173,37,.18);border-radius:22px;background:rgba(255,255,255,.88);box-shadow:var(--spot-shadow);overflow:hidden}
+.top:after{content:"";position:absolute;right:-40px;top:-80px;width:280px;height:180px;background:linear-gradient(135deg,transparent 40%,rgba(157,222,45,.18) 41% 49%,transparent 50% 58%,rgba(84,173,37,.13) 59% 66%,transparent 67%);transform:rotate(-8deg);pointer-events:none}
+.brand-lockup{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.brand-lockup img{width:66px;height:66px;object-fit:contain;filter:drop-shadow(0 5px 5px rgba(20,65,36,.18))}
+h1{font:800 29px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.03em;color:var(--spot-dark);margin:0}
+#theme{position:relative;z-index:2;border-color:var(--ln);background:#f5faef;box-shadow:none;font-weight:700}
+.nav{position:sticky;top:10px;z-index:8;display:flex;gap:7px;margin:18px 0 22px;padding:7px;border:1px solid rgba(84,173,37,.17);border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 7px 20px rgba(43,88,47,.09);backdrop-filter:blur(12px)}
+.nav button{border:0;border-radius:11px;padding:11px 18px;color:#4b6c57;background:transparent;font-weight:750;transition:.18s ease}
+.nav button:hover{background:var(--spot-soft);color:var(--spot-dark);transform:translateY(-1px)}
+.nav button.on{background:linear-gradient(135deg,var(--ac2),var(--ac));color:#fff;box-shadow:0 5px 14px rgba(38,118,59,.25)}
+.sub{color:var(--mu);max-width:980px;margin:0 0 18px}
+.card,.k,.live-refresh,.receb-toolbar,.receb-dl-bar,.drop,.msgc{border-color:var(--ln);border-radius:16px;box-shadow:var(--spot-shadow)}
+.drop{background:rgba(255,255,255,.86);padding:20px;border-width:1px;transition:.18s ease}
+.drop:hover{border-color:var(--ac);background:#fbfff9;transform:translateY(-2px);box-shadow:0 14px 30px rgba(48,112,47,.14)}
+.drop.ok{border-color:var(--ac);background:linear-gradient(135deg,#fff,#f1faed)}
+button,select,input[type=search],.ci input,#fPaste{border-color:var(--ln);border-radius:10px;background:#fff;color:var(--tx);box-shadow:0 2px 7px rgba(38,91,48,.04)}
+button{font-weight:650;transition:.16s ease}
+button:hover{border-color:#9dce8b;transform:translateY(-1px);box-shadow:0 5px 14px rgba(38,91,48,.10)}
+button.on,.nav button.on{background:linear-gradient(135deg,var(--ac2),var(--ac));border-color:var(--ac2);color:#fff}
+button.pri,#fDown{background:linear-gradient(135deg,#2b8142,#54ad25);border-color:#2b8142;color:#fff}
+.filters{gap:11px 14px;padding:13px 14px;border:1px solid var(--ln);border-radius:16px;background:rgba(255,255,255,.78);box-shadow:0 8px 22px rgba(48,112,47,.07)}
+.filters small{color:#688072;font-weight:750;letter-spacing:.02em}
+#resumo,#fkpi{gap:12px;margin-top:16px}
+.k{background:linear-gradient(150deg,#fff,#f6fbf3);padding:14px 16px;border-left:4px solid var(--ac);min-height:88px}
+.k div{font:800 26px/1.15 "Segoe UI",system-ui,sans-serif;color:var(--spot-dark);margin:5px 0}
+.k em{color:#73867a}
+#panel,#fPanel{background:transparent;padding:14px 0}
+.ttl{font:800 25px/1.2 "Segoe UI",system-ui,sans-serif;color:var(--spot-dark);letter-spacing:-.02em}
+.tabs{gap:16px}.card{background:rgba(255,255,255,.94);padding:16px}.card h3{color:var(--spot-dark);letter-spacing:.06em}.card p{color:var(--mu)}
+table{font-size:13px}th{background:linear-gradient(135deg,#2d8145,#62b52d);padding:9px 10px}th,td{border-bottom-color:#e3eee0}td{padding:8px 10px}.xl th{background:linear-gradient(135deg,#347e48,#6cbe35)}.xl tr.tot td{border-top-color:var(--ac);background:#f0f8ec}
+#modal{background:rgba(12,43,25,.68);backdrop-filter:blur(5px)}.mbox{max-width:1240px}.mbar{padding:8px;border-radius:14px;background:rgba(255,255,255,.95)}#dpanel{background:#f3f8f0;border-radius:16px}
+.period-control{display:flex;flex-direction:column;gap:4px}.period-control small{font-weight:750;color:var(--mu)}#pPeriod{gap:3px}.period-control #pPeriod button{padding:7px 10px;font-size:12px;border-radius:8px}.period-control #pPeriod button.on{background:var(--spot-dark);border-color:var(--spot-dark)}
+.presentation-btn{background:var(--spot-dark);color:#fff;border-color:var(--spot-dark);font-weight:800;letter-spacing:.03em}.presentation-btn:hover{background:#1d6040;color:#fff}
+.date-chart{background:rgba(255,255,255,.96)}.date-hide-btn{border-color:var(--ln);color:var(--spot-dark)}
+/* Análise Forms: status, validador e ações no mesmo padrão visual */
+.form-nav{border-bottom-color:var(--ln)}.form-nav button{border-radius:10px}.live-refresh{background:rgba(255,255,255,.86)}.ftog,.chips button,#fSt button{border-color:var(--ln);background:#fff;color:var(--tx)}.ftog.act{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}.chips button.on,#fSt button.on{background:linear-gradient(135deg,var(--ac2),var(--ac));border-color:var(--ac2)}.fpanel{border-color:var(--ln);box-shadow:0 15px 35px rgba(32,85,43,.16)}.fr{border-color:var(--ln);border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(40,91,48,.06)}.fr.selected{box-shadow:0 0 0 3px rgba(84,173,37,.24),0 8px 22px rgba(40,91,48,.10)}.stsel,.valsel{box-shadow:none}.msgc{background:#fff}
+/* Análise Recebimento */
+.receb-grid{gap:18px}.receb-import textarea,.receb-fields input,.receb-fields select{background:#fbfefa;border-color:var(--ln);border-radius:10px}.receb-table-wrap,.receb-month{box-shadow:var(--spot-shadow);border-color:var(--ln)}.receb-month-head{background:linear-gradient(90deg,#fff,#f4faef)}.receb-table tbody tr:nth-child(even) td{background:#f2f9ef}.receb-table tr.selected td{background:#dff2d8!important}.receb-preview-row td{background:#f2f9ef}.receb-status{box-shadow:none}
+.copy-all-float{background:var(--spot-dark);border-color:var(--spot-dark);box-shadow:0 8px 22px rgba(19,61,41,.28)}
+/* Modo de reunião: deixa somente a informação pronta para apresentar. */
+body.presentation-mode{background:linear-gradient(135deg,#f8fcf6 0%,#e8f5df 100%)}
+body.presentation-mode .nav,body.presentation-mode #viewLost>.sub,body.presentation-mode #viewLost>.drops,body.presentation-mode #viewLost>#info{display:none!important}
+body.presentation-mode main{max-width:1540px;padding-top:28px}body.presentation-mode .top{margin-bottom:22px}body.presentation-mode #viewLost{display:block!important}body.presentation-mode #app{display:block!important}body.presentation-mode #panel{padding-top:0}body.presentation-mode #resumo{grid-template-columns:repeat(4,minmax(180px,1fr));gap:16px}body.presentation-mode .k{min-height:112px;padding:18px;border-radius:18px}body.presentation-mode .k div{font-size:34px}body.presentation-mode .tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}body.presentation-mode .date-chart{margin-top:18px!important;padding:20px;border-radius:18px}body.presentation-mode .date-chart .cv{height:360px!important}
+@media(max-width:900px){main{padding:16px 12px 60px}.nav{position:static;overflow:auto}.nav button{white-space:nowrap;padding:10px 12px}.brand-lockup img{width:56px;height:56px}.filters{align-items:stretch}.period-control{width:100%}body.presentation-mode #resumo{grid-template-columns:repeat(2,minmax(0,1fr))}body.presentation-mode .tabs{grid-template-columns:1fr}}
+@media(max-width:560px){h1{font-size:23px}.top{padding:7px 12px}.brand-lockup img{width:48px;height:48px}.period-control #pPeriod button{flex:1}.period-control #pPeriod{display:flex}.presentation-btn{width:100%}body.presentation-mode #resumo{grid-template-columns:1fr}.k div{font-size:22px}}
+
+
+
+
+/* =====================================================================
+   PARCEIRO SPOT — design v3 (verde + branco + mascote)
+   Somente visual: nenhum texto, botão ou regra do site foi alterado.
+   ===================================================================== */
+:root{
+  --sp-green:#4fa32a;--sp-green2:#2f7d32;--sp-deep:#14452c;--sp-lime:#9bd83a;--sp-mint:#eef7e8;--sp-line:#dcebd3;
+  --sp-card:rgba(255,255,255,.93);--sp-shadow:0 1px 2px rgba(20,69,44,.06),0 10px 28px rgba(38,100,50,.09);
+  --bg:#f6faf3;--sf:#fff;--tx:#17382a;--mu:#62796b;--ln:#dcebd3;--ac:#4fa32a;--ac2:#2f7d32;--spot-dark:#14452c;
+  --mascot-op:.14;
+}
+:root[data-theme="dark"]{
+  --sp-card:rgba(24,38,30,.92);--sp-shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.28);--sp-mint:#1b2c22;--sp-line:#2b4033;
+  --bg:#0e1712;--sf:#17261d;--tx:#e6f1e9;--mu:#98b0a1;--ln:#2b4033;--ac:#7cc443;--ac2:#3f9a3a;--spot-dark:#c9eab0;--mascot-op:.08;
+}
+
+/* fundo: sempre cobre a tela inteira + faixas diagonais da marca */
+html{min-height:100%;background:var(--bg)}
+body{min-height:100vh;background:transparent;position:relative}
+html::before{content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:
+   radial-gradient(900px 500px at 100% 0%,rgba(155,216,58,.22),transparent 65%),
+   radial-gradient(700px 420px at 0% 100%,rgba(79,163,42,.12),transparent 65%),
+   linear-gradient(180deg,var(--bg),var(--bg))}
+html::after{content:"";position:fixed;right:-6vw;top:-4vh;width:46vw;height:70vh;z-index:-2;pointer-events:none;opacity:.55;
+  background:repeating-linear-gradient(125deg,transparent 0 46px,rgba(155,216,58,.20) 46px 74px,transparent 74px 96px,rgba(79,163,42,.14) 96px 112px);
+  -webkit-mask-image:linear-gradient(200deg,#000 0,transparent 72%);mask-image:linear-gradient(200deg,#000 0,transparent 72%)}
+/* mascote ao fundo, na lateral direita, atrás das informações */
+body::before{content:"";position:fixed;right:max(0px,calc((100vw - 1560px)/2));bottom:0;width:min(34vw,520px);height:min(88vh,760px);z-index:-1;pointer-events:none;
+  background:url(mascote-parceiro-spot.png) no-repeat right bottom/contain;opacity:var(--mascot-op);filter:saturate(1.05)}
+main{position:relative;z-index:1;max-width:1480px}
+
+/* cabeçalho */
+.top{position:relative;overflow:visible;min-height:112px;padding:18px 220px 18px 30px;margin-bottom:30px;border:0;border-radius:24px;margin-top:6px;
+  background:linear-gradient(105deg,var(--sp-deep) 0%,var(--sp-green2) 58%,var(--sp-green) 100%);
+  box-shadow:0 14px 34px rgba(20,69,44,.28)}
+.top:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:repeating-linear-gradient(125deg,transparent 0 38px,rgba(255,255,255,.07) 38px 62px,transparent 62px 90px,rgba(155,216,58,.16) 90px 100px);
+  -webkit-mask-image:linear-gradient(90deg,transparent 25%,#000 85%);mask-image:linear-gradient(90deg,transparent 25%,#000 85%)}
+.top:after{display:none}
+.brand-lockup{position:static;display:flex;align-items:center}
+.brand-lockup img{position:absolute;right:34px;bottom:-34px;width:auto;height:158px;max-width:none;z-index:3;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
+.top h1{color:#fff;font:800 30px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;position:relative}
+.top h1:after{content:"";display:block;width:54px;height:4px;border-radius:4px;margin-top:8px;background:var(--sp-lime)}
+#theme{position:absolute;right:210px;top:50%;transform:translateY(-50%);z-index:4;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.38);box-shadow:none;backdrop-filter:blur(6px);border-radius:999px;padding:8px 16px;font-weight:700}
+#theme:hover{background:rgba(255,255,255,.26);transform:translateY(-50%)}
+
+/* abas */
+.nav{background:var(--sp-card);border:1px solid var(--sp-line);border-radius:999px;padding:6px;box-shadow:var(--sp-shadow);margin:24px 0 20px;width:max-content;max-width:100%;overflow:auto}
+.nav button{border-radius:999px;padding:10px 22px;color:var(--mu);background:transparent;font-weight:700}
+.nav button:hover{background:var(--sp-mint);color:var(--sp-deep);transform:none;box-shadow:none}
+.nav button.on{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));color:#fff;box-shadow:0 6px 16px rgba(47,125,50,.32)}
+.form-nav{margin:6px 0 16px}.form-nav button{padding:8px 18px}
+.sub{color:var(--mu);font-size:14px;max-width:1000px;padding-left:14px;border-left:4px solid var(--sp-lime);line-height:1.55}
+
+/* cartões e áreas */
+.card,.k,.live-refresh,.receb-toolbar,.receb-dl-bar,.drop,.msgc,.filters,.fr,.receb-month,.receb-table-wrap{background:var(--sp-card);border:1px solid var(--sp-line);border-radius:18px;box-shadow:var(--sp-shadow);backdrop-filter:blur(3px)}
+.card h3{display:flex;align-items:center;gap:8px;color:var(--sp-deep);font-size:13px;letter-spacing:.07em}
+.card h3:before{content:"";width:5px;height:16px;border-radius:3px;background:linear-gradient(180deg,var(--sp-lime),var(--sp-green))}
+:root[data-theme="dark"] .card h3,:root[data-theme="dark"] .ttl,:root[data-theme="dark"] .k div{color:var(--sp-lime)}
+.ttl{color:var(--sp-deep);font:800 26px/1.15 "Segoe UI",system-ui,sans-serif;display:flex;align-items:center;gap:12px}
+.ttl:before{content:"";width:8px;height:28px;border-radius:4px;background:linear-gradient(180deg,var(--sp-lime),var(--sp-green2))}
+.tsub{display:inline-block;margin:6px 0 14px;padding:5px 14px;border-radius:999px;background:var(--sp-mint);color:var(--sp-green2);font-weight:650;font-size:13px}
+.k{position:relative;overflow:hidden;border-left:0;padding:16px 18px 14px 22px}
+.k:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--sp-lime),var(--sp-green2))}
+.k small{color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:11px}
+.k div{color:var(--sp-deep);font-size:30px;font-weight:800}
+.filters{padding:16px 18px}
+
+/* botões */
+button,select,input[type=search],input[type=text],input[type=url],input[type=date],input[type=password],textarea{border-radius:12px}
+button{border-color:var(--sp-line);background:var(--sf);color:var(--tx);font-weight:650}
+button:hover{border-color:var(--sp-green);box-shadow:0 6px 14px rgba(47,125,50,.14);transform:translateY(-1px)}
+button.on,#pPeriod button.on,.chips button.on{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));border-color:var(--sp-green2);color:#fff}
+button.pri,#fDown,.presentation-btn{background:linear-gradient(135deg,var(--sp-deep),var(--sp-green2));border-color:var(--sp-deep);color:#fff;box-shadow:0 6px 16px rgba(20,69,44,.25)}
+.presentation-btn{letter-spacing:.06em;padding:9px 20px;border-radius:999px}
+.presentation-btn:hover{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));color:#fff}
+.period-control #pPeriod{background:var(--sp-mint);padding:3px;border-radius:999px;gap:2px}
+.period-control #pPeriod button{border:0;background:transparent;border-radius:999px;padding:6px 14px;box-shadow:none}
+.period-control #pPeriod button.on{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));box-shadow:0 3px 10px rgba(47,125,50,.3)}
+.drop{border:2px dashed #b9d9a6;background:var(--sp-card)}.drop:hover{border-color:var(--sp-green);background:var(--sp-mint)}.drop.ok{border:2px solid var(--sp-green);background:var(--sp-mint)}
+
+/* tabelas */
+th{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green))}
+.xl th{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));letter-spacing:.06em;font-size:12px}
+.card table{border-radius:12px;overflow:hidden}
+.receb-month-head{background:linear-gradient(90deg,var(--sp-mint),transparent)}
+.receb-table th.h-extra{background:#7b8f82}
+:root[data-theme="dark"] .receb-table tbody tr:nth-child(even) td{background:#1b2c22}
+:root[data-theme="dark"] .tsub{background:#1b2c22;color:var(--sp-lime)}
+:root[data-theme="dark"] .nav button.on,:root[data-theme="dark"] button.on{color:#fff}
+:root[data-theme="dark"] button:not(.on):not(.pri):not([data-s]):not(.valsel):not(.stsel),:root[data-theme="dark"] select:not(.valsel):not(.stsel),:root[data-theme="dark"] input,:root[data-theme="dark"] textarea{background:#17261d;color:var(--tx)}
+
+/* modal do detalhe */
+#modal{background:rgba(10,38,22,.72)}#dpanel{background:var(--bg)}
+
+/* ===== MODO APRESENTAÇÃO: palco limpo com o mascote em destaque ===== */
+body.presentation-mode{--mascot-op:.30}
+body.presentation-mode::before{width:min(40vw,620px);height:94vh;right:max(0px,calc((100vw - 1700px)/2))}
+body.presentation-mode main{max-width:1700px}
+body.presentation-mode .top{min-height:124px}
+/* na apresentação ficam só: botão de sair + seletor DATA / QUINZENA / MÊS (dentro do cabeçalho verde) */
+
+
+
+
+
+
+
+body.presentation-mode{--mascot-op:.34}
+body.presentation-mode .card,body.presentation-mode .k{background:rgba(255,255,255,.80);backdrop-filter:none}
+body.presentation-mode .card table{background:rgba(255,255,255,.55)}
+@media(max-width:900px){}
+body.presentation-mode .brand-lockup img{height:180px;bottom:-40px}
+
+
+@media(max-width:900px){.top{padding:12px 120px 12px 18px}.brand-lockup img{height:104px;right:12px}#theme{right:122px;padding:6px 10px;font-size:12px}body::before{width:60vw;opacity:.10}}
+@media(max-width:560px){.top h1{font-size:22px}.top{padding-right:96px}.brand-lockup img{height:86px}#theme{position:static;transform:none;margin-left:8px;font-size:11px;padding:5px 9px}.nav{width:100%}}
+/* telas grandes (projetor/TV): reserva a lateral direita só para o mascote aparecer inteiro na apresentação */
+@media(min-width:1500px){
+  body.presentation-mode main{max-width:1880px;padding-right:330px}
+  body.presentation-mode{--mascot-op:1}
+  body.presentation-mode::before{width:340px;height:min(82vh,720px);right:max(8px,calc((100vw - 1880px)/2 + 6px));filter:drop-shadow(0 14px 24px rgba(20,69,44,.25))}
+  body.presentation-mode .brand-lockup img{display:none}
+  body.presentation-mode #theme{right:30px}
+}
+body.presentation-mode{background:transparent!important}
+body.presentation-mode .copy-all-float{display:none!important}
+h2,.receb-import h2,.receb-fields h2,.dbox h2{font-family:"Segoe UI",system-ui,sans-serif;font-weight:800;color:var(--sp-deep);letter-spacing:-.01em}
+:root[data-theme="dark"] h2{color:var(--sp-lime)}
+:root[data-theme="dark"] button.on,:root[data-theme="dark"] .nav button.on,:root[data-theme="dark"] #pPeriod button.on,:root[data-theme="dark"] .chips button.on{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));color:#fff;border-color:var(--sp-green2)}
+:root[data-theme="dark"] button.pri,:root[data-theme="dark"] #fDown,:root[data-theme="dark"] .presentation-btn{background:linear-gradient(135deg,#1f6b3a,var(--sp-green));color:#fff}
+:root[data-theme="dark"] .nav button:not(.on),:root[data-theme="dark"] #pPeriod button:not(.on){background:transparent;border-color:transparent}
+:root[data-theme="dark"] #theme{background:rgba(255,255,255,.14)}
+
+/* ===== Seletores de QUINZENA (1 / 2 / ambas) e MÊS ===== */
+.period-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.period-sub[hidden],#pQz[hidden],#pMonth[hidden]{display:none!important}
+#pQz{display:flex;gap:3px;padding:3px;border-radius:999px;background:var(--sp-mint)}
+#pQz button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-size:12px;box-shadow:none}
+#pQz button.on{background:linear-gradient(135deg,var(--sp-green2),var(--sp-green));color:#fff;box-shadow:0 3px 10px rgba(47,125,50,.3)}
+#pMonth{border:2px solid var(--sp-green);border-radius:999px;padding:6px 14px;font-weight:800;font-size:12px;letter-spacing:.04em;color:var(--sp-deep);background:#fff;cursor:pointer}
+:root[data-theme="dark"] #pMonth{background:#17261d;color:var(--sp-lime)}
+.dim{opacity:.4}.dim select{cursor:not-allowed}
+
+
+
+
+
+
+
+/* mascote da apresentação: maior, mais para o lado e mais discreto */
+@media(min-width:1500px){
+  body.presentation-mode{--mascot-op:.55}
+  body.presentation-mode main{padding-right:300px}
+  body.presentation-mode::before{width:460px;height:min(92vh,840px);right:-70px;filter:none}
+}
+.period-control{align-items:flex-start}.period-control #pPeriod{width:max-content}
+
+/* ===== Apresentação: barra do topo FIXA (nada flutuando por cima do conteúdo) ===== */
+body.presentation-mode main{padding-top:10px}
+
+
+
+body.presentation-mode .top{top:0}
+
+
+/* ===== Mascote somente no cabeçalho ===== */
+body::before,body.presentation-mode::before{display:none}
+@media(min-width:1500px){
+  body.presentation-mode main{padding-right:26px}
+  body.presentation-mode .brand-lockup img{display:block}
+  body.presentation-mode #theme{right:210px}
+}
+
+/* ===== Cards dos IDs: linha neon suave em cima e embaixo ===== */
+#fList .fr{border-top:2px solid rgba(132,204,40,.85);border-bottom:2px solid rgba(132,204,40,.85);margin-bottom:18px}
+#fList .fr:not(.selected):not(.trat){box-shadow:0 -3px 10px -2px rgba(155,216,58,.55),0 3px 10px -2px rgba(155,216,58,.55)}
+
+/* ===== Apresentação: mesma barra de filtros, abaixo do cabeçalho ===== */
+body.presentation-mode .top{position:relative;top:auto}
+body.presentation-mode #viewLost #app>.filters{display:flex!important;margin-bottom:18px}
+/* na apresentação fica só o "Copiar print" */
+body.presentation-mode #pnrDateToggle,body.presentation-mode #bShot{display:none!important}
+
+/* frase de resumo: simples, sem fundo */
+.resumo-linha{margin:4px 0 14px;color:var(--tx);font-size:15px;font-weight:600}
+
+/* ===== Tema escuro: correções (normal e apresentação) ===== */
+:root[data-theme="dark"] body.presentation-mode .card,:root[data-theme="dark"] body.presentation-mode .k{background:var(--sp-card)}
+:root[data-theme="dark"] body.presentation-mode .card table{background:transparent}
+:root[data-theme="dark"] .xl tr.tot td{background:#1f3326;color:#e6f1e9}
+:root[data-theme="dark"] #pPresentation.presentation-btn{background:linear-gradient(135deg,#2f7d32,#4fa32a);border-color:#7cc443;color:#fff}
+:root[data-theme="dark"] .date-chart.is-hidden .chart-head h3,:root[data-theme="dark"] .date-chart.is-hidden>p,:root[data-theme="dark"] .date-chart.is-hidden .cv{opacity:.55}
+:root[data-theme="dark"] body.dates-hidden .date-field,:root[data-theme="dark"] body.dates-hidden .date-context{background:#24332b!important;color:#9fb2a7!important}
+:root[data-theme="dark"] .mbar{background:#17261d;border-color:#2b4033}
+:root[data-theme="dark"] #pnrDateToggle.dates-hidden,:root[data-theme="dark"] #mDateToggle.dates-hidden{background:#2a3830;color:#e6f1e9;border-color:#52665a;box-shadow:none}
+
+/* abas paradas no lugar (não acompanham a rolagem) */
+.nav,.form-nav{position:static!important}
+
+/* neon suave embaixo do Total das tabelas */
+.card table:has(tr.tot),:root[data-theme="dark"] body.presentation-mode .card table:has(tr.tot){box-shadow:0 4px 10px -3px rgba(132,204,40,.75)}
+.card table tr.tot td,.xl tr.tot td{border-bottom:2px solid rgba(132,204,40,.85)}

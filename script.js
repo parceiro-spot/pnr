@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const ST = ["Com penalidade", "Aguardando comprovante"];
-let pnr = null, bsc = null, rows = [], total = 0, statusAll = {};
-let cur = ST[0], tipo = "TODOS", data = "TUDO", regional = "TODAS", charts = [];
+let pnr = null, bsc = null, driverRows = null, rows = [], total = 0, statusAll = {};
+let cur = ST[0], tipo = "TODOS", data = "TUDO", regional = "TODAS", pnrQuery = "", pnrPeriod = "data", pnrMonth = "", pnrQ = "AMBAS", presentation = false, charts = [];
 let showDatesInExport = false, exporting = false;
 // "Ocultar data" nos gráficos por data: ativado (padrão) = o gráfico NÃO sai no print e fica meio transparente na tela.
 const hideDateChart = (() => {
@@ -76,7 +76,7 @@ const field = (r, names) => {
   const key = keys.find(k => wanted.includes(norm(k))) || keys.find(k => wanted.some(n => norm(k).includes(n)));
   return key ? (r[key] || "").toString().trim() : "";
 };
-const routeKey = value => (value || "").toString().trim().toUpperCase().replace(/\s+/g, "");
+const routeKey = value => (value || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const getRegional = r => field(r, ["REGIONAL", "REGIAO", "REGIONAL DE ATENDIMENTO", "REGIONAL OPERACIONAL"]);
 // Aceita formatos como "R$ 48.00", "R$ 1.234,56" e "R$ 1,234.56".
 function money(v) {
@@ -105,8 +105,26 @@ function bscKeep() {
     return {ROTAS: r[K.rota], XPT: r[K.xpt], SVC: r[K.svc]};
   };
 }
+function driverKeep() {
+  let K = null;
+  return r => {
+    K ??= {bandeja: findKey(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]), motorista: findKey(r, ["NOME DO MOTORISTA", "MOTORISTA", "DRIVER"])};
+    return {bandeja: K.bandeja ? r[K.bandeja] : "", motorista: K.motorista ? r[K.motorista] : ""};
+  };
+}
 function load(file, st, cb, box, keep) {
   $(st).textContent = "lendo " + file.name + "… 0%";
+  if (/\.xlsx?$/i.test(file.name) && window.XLSX) {
+    file.arrayBuffer().then(buf => {
+      const wb = XLSX.read(buf, {type: "array", cellDates: false});
+      const first = wb.SheetNames[0];
+      const raw = first ? XLSX.utils.sheet_to_json(wb.Sheets[first], {defval: ""}) : [];
+      const out = keep ? raw.map(keep()) : raw;
+      cb(out, file); $(st).textContent = file.name + " · " + out.length.toLocaleString("pt-BR") + " linhas";
+      $(box).classList.add("ok"); setTimeout(build, 30);
+    }).catch(e => { $(st).textContent = "erro ao ler " + file.name + ": " + (e && e.message || e); });
+    return;
+  }
   const out = [];
   Papa.parse(file, {header: true, skipEmptyLines: true, chunkSize: 2 * 1024 * 1024,
     chunk: res => {
@@ -129,6 +147,7 @@ function wire(box, input, st, cb, mkKeep) {
 }
 wire("#d1", "#f1", "#s1", (d, file) => { pnr = d; savePnrData("pnr_rows", d); savePnrData("pnr_name", file?.name || "LOGISTICS_PNR salvo"); });
 wire("#d2", "#f2", "#s2", (d, file) => { bsc = d; savePnrData("bsc_rows", d); savePnrData("bsc_name", file?.name || "SRM BSC salvo"); }, bscKeep);
+wire("#d3", "#f3", "#s3", (d, file) => { driverRows = d; savePnrData("driver_rows", d); savePnrData("driver_name", file?.name || "Motoristas salvo"); }, driverKeep);
 
 const vazio = v => { v = (v || "").toString().trim().toUpperCase(); return ["", "NULL", "ND", "#N/D"].includes(v) || v.startsWith("BRN"); };
 
@@ -143,14 +162,21 @@ function build() {
       svc: field(r, ["SVC"])
     });
   }
+  const motoristas = new Map();
+  for (const r of (driverRows || [])) {
+    const k = routeKey(field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]));
+    const nome = field(r, ["NOME DO MOTORISTA", "MOTORISTA", "DRIVER"]);
+    if (k && nome && !motoristas.has(k)) motoristas.set(k, nome);
+  }
   rows = []; statusAll = {}; total = pnr.length;
   let achou = 0, brnFora = 0;
   for (const r of pnr) {
     const st = field(r, ["STATUS"]);
     statusAll[st] = (statusAll[st] || 0) + 1;
     if (!ST.includes(st)) continue;
-    const orig = field(r, ["ESTAÇÃO DE ORIGEM", "ORIGEM"]), rota = field(r, ["ID DA ROTA", "IDROTA", "ROTA"]);
+    const orig = field(r, ["ESTAÇÃO DE ORIGEM", "ORIGEM"]), rota = field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]);
     const hit = mp.get(routeKey(rota)), x = hit?.xpt || "", svc = hit?.svc || "";
+    const motorista = field(r, ["NOME DO MOTORISTA", "MOTORISTA", "DRIVER"]) || motoristas.get(routeKey(rota)) || "";
     const ok = !!hit;
     if (ok) achou++;
     // Mesma regra das colunas CHECK/BASES do Relatório da planilha da Luiza:
@@ -165,7 +191,7 @@ function build() {
     rows.push({
       data: field(r, ["DATA DO CASO"]).slice(0, 10), status: st, id: field(r, ["ID DE ENVIO"]),
       valor: money(field(r, ["VALOR DA COMPRA"])),
-      base, regional: reg, orig, rota, ok, xpt: x, svc
+      base, regional: reg, orig, rota, motorista, ok, xpt: x, svc
     });
   }
   const regs = Object.keys(regionBases);
@@ -177,6 +203,13 @@ function build() {
   const dts = [...new Set(rows.map(r => r.data))].sort().reverse();
   $("#fData").innerHTML = '<option value="TUDO">(Tudo)</option>' + dts.map(d => `<option value="${d}">${ddmm(d)}</option>`).join("");
   $("#fData").onchange = e => { data = e.target.value; render(); };
+  $("#pQ").value = pnrQuery;
+  $("#pQ").oninput = e => { pnrQuery = e.target.value; render(); };
+  $("#pPeriod").querySelectorAll("button[data-period]").forEach(b => { b.onclick = () => { pnrPeriod = b.dataset.period; syncPeriodUI(); render(); }; });
+  $("#pQz").querySelectorAll("button").forEach(b => { b.onclick = () => { pnrQ = b.dataset.qz; syncPeriodUI(); render(); }; });
+  $("#pMonth").onchange = e => { pnrMonth = e.target.value; render(); };
+  syncPeriodUI();
+  $("#pPresentation").onclick = togglePresentation;
   $("#fStatus").innerHTML = ""; $("#fTipo").innerHTML = "";
   ST.forEach(s => seg("#fStatus", s, () => cur === s, () => cur = s));
   [["TODOS", "Todas (XPT + SVC)"], ["XPT", "XPT"], ["SVC", "SVC"]].forEach(([k, t]) => seg("#fTipo", t, () => tipo === k, () => tipo = k));
@@ -211,34 +244,78 @@ const num = v => v.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFra
 const topLabel = {
   id: "top",
   afterDatasetsDraw(c) {
-    const {ctx} = c, d = c.data.datasets[0], rot = d.labels.length > 14;
-    ctx.save(); ctx.font = "bold 12px Segoe UI, Arial"; ctx.fillStyle = getComputedStyle(document.body).color;
+    const {ctx} = c, d = c.data.datasets[0], many = d.labels.length > 14;
+    ctx.save(); ctx.font = `bold ${many ? 11 : 12}px Segoe UI, Arial`; ctx.fillStyle = getComputedStyle(document.body).color;
     c.getDatasetMeta(0).data.forEach((bar, i) => {
-      ctx.save();
-      if (rot) { ctx.translate(bar.x + 4, bar.y - 6); ctx.rotate(-Math.PI / 2); ctx.textAlign = "left"; ctx.fillText(d.labels[i], 0, 0); }
-      else { ctx.textAlign = "center"; ctx.fillText(d.labels[i], bar.x, bar.y - 6); }
+      const t = String(d.labels[i]);
+      ctx.save(); ctx.textAlign = "center";
+      // sempre reto (nada torto): com muitas barras o "R$ 1.234" quebra em duas linhas
+      if (many && t.startsWith("R$ ")) { ctx.fillText(t.slice(3), bar.x, bar.y - 6); ctx.fillText("R$", bar.x, bar.y - 19); }
+      else ctx.fillText(t, bar.x, bar.y - 6);
       ctx.restore();
     });
     ctx.restore();
   }
 };
-function vbar(id, keys, vals, colors, texts) {
+function vbar(id, keys, vals, colors, texts, labels = keys) {
   charts.push(new Chart($(id), {
     type: "bar", plugins: [topLabel],
-    data: {labels: keys.map(d => ddmm(d)), datasets: [{data: vals, backgroundColor: colors, labels: texts}]},
-    options: {maintainAspectRatio: false, animation: false, ...(exporting ? {devicePixelRatio: 2} : {}), layout: {padding: {top: keys.length > 14 ? 90 : 24}},
+    data: {labels, datasets: [{data: vals, backgroundColor: colors, labels: texts}]},
+    options: {maintainAspectRatio: false, animation: false, ...(exporting ? {devicePixelRatio: 2} : {}), layout: {padding: {top: keys.length > 14 ? 44 : 24}},
       plugins: {legend: {display: false}, tooltip: {enabled: false}},
-      scales: {y: {display: false}, x: {grid: {display: false}, ticks: {autoSkip: false, font: {size: 12, weight: "bold"}}}}}
+      scales: {y: {display: false}, x: {grid: {display: false}, ticks: {autoSkip: false, minRotation: 0, maxRotation: 0, font: {size: keys.length > 14 ? 11 : 12, weight: "bold"}}}}}
   }));
+}
+const MES_ABR = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+const monthOf = d => (d || "").slice(0, 7);
+const monthLabel = m => m ? `${MES_ABR[Number(m.slice(5, 7)) - 1] || m.slice(5, 7)} ${m.slice(2, 4)}` : "";
+const inQuinz = r => monthOf(r.data) === pnrMonth && (pnrQ === "AMBAS" || (Number(r.data.slice(8, 10)) <= 15 ? "1" : "2") === pnrQ);
+// DATA = filtro "Data do caso" de sempre; QUINZENA (1: dias 1-15 · 2: dias 16-30/31 · ambas) e MÊS filtram o review inteiro.
+const selPeriod = r => pnrPeriod === "mes" ? monthOf(r.data) === pnrMonth : pnrPeriod === "quinzena" ? inQuinz(r) : (data === "TUDO" || r.data === data);
+const chartPeriod = r => pnrPeriod === "data" ? true : selPeriod(r);
+const dataText = () => pnrPeriod === "mes" ? `Período: ${monthLabel(pnrMonth)}`
+  : pnrPeriod === "quinzena" ? `Período: ${pnrQ === "AMBAS" ? "Quinzenas 1 e 2" : (pnrQ == 1 ? "1ª Quinzena (1 a 15)" : "2ª Quinzena (16 a 31)")} · ${monthLabel(pnrMonth)}`
+  : `Data: ${data === "TUDO" ? "(Tudo)" : ddmm(data)}`;
+function syncPeriodUI() {
+  const months = [...new Set(rows.map(r => monthOf(r.data)).filter(Boolean))].sort().reverse();
+  if (!months.includes(pnrMonth)) pnrMonth = months[0] || "";
+  const sel = $("#pMonth");
+  sel.innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join(""); sel.value = pnrMonth;
+  $("#pQz").hidden = pnrPeriod !== "quinzena"; sel.hidden = pnrPeriod === "data";
+  $("#pSub").hidden = pnrPeriod === "data";
+  $("#pQz").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.qz === pnrQ));
+  $("#pPeriod").querySelectorAll("button[data-period]").forEach(b => b.classList.toggle("on", b.dataset.period === pnrPeriod));
+  const wrap = $("#fData").closest("div"); if (wrap) wrap.classList.toggle("dim", pnrPeriod !== "data"); $("#fData").disabled = pnrPeriod !== "data";
+}
+const periodKey = date => {
+  if (!date) return "SEM DATA";
+  return date;
+};
+const periodLabel = key => {
+  return key === "SEM DATA" ? key : ddmm(key);
+};
+function togglePresentation() {
+  presentation = !presentation;
+  document.body.classList.toggle("presentation-mode", presentation);
+  const b = $("#pPresentation");
+  if (b) { b.textContent = presentation ? "SAIR DA APRESENTAÇÃO" : "APRESENTAÇÃO"; b.setAttribute("aria-pressed", String(presentation)); }
+  if (presentation) { $("#modal").hidden = true; window.scrollTo({top: 0, behavior: "smooth"}); }
 }
 function render() {
   charts.forEach(c => c.destroy()); charts = [];
+  // Regional que só tem SVC (ex.: São Paulo): sem botão XPT e sem a frase de resumo
+  const soSVC = regional !== "TODAS" && !rows.some(r => regionForBase(r.base) === regional && isXPT(r.base));
+  if (soSVC && tipo === "XPT") tipo = "TODOS";
+  document.querySelectorAll("#fTipo button").forEach(b => { b.classList.toggle("on", b._on()); if (b.textContent === "XPT") b.style.display = soSVC ? "none" : ""; });
   const byTipo = r => r.status === cur && matchesRegional(r) &&
     (tipo === "TODOS" || (tipo === "XPT" ? rowHasXPT(r) : rowHasSVC(r)));
-  const list = rows.filter(r => byTipo(r) && (data === "TUDO" || r.data === data)).map(r => ({...r, base: displayBase(r)}));
+  const search = pnrQuery.trim();
+  const searchNorm = s => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  const matchesSearch = r => !search || searchNorm([r.id, r.rota, r.motorista, r.base, r.orig].join(" ")).includes(searchNorm(search));
+  const list = rows.filter(r => byTipo(r) && matchesSearch(r) && (search || selPeriod(r))).map(r => ({...r, base: displayBase(r)}));
   const tot = list.reduce((t, r) => t + r.valor, 0);
   const P = $("#panel");
-  P.innerHTML = `<h2 class="ttl">${cur}</h2><p class="tsub date-context">Tipo: ${tipo === "TODOS" ? "XPT + SVC" : tipo} · Data: ${data === "TUDO" ? "(Tudo)" : ddmm(data)} · ${list.length} casos · ${brl(tot)} em aberto</p>
+  P.innerHTML = `<h2 class="ttl">${cur}</h2>${soSVC ? "" : `<p class="resumo-linha">${tipo === "TODOS" ? "XPT + SVC" : tipo} - <span class="resumo-data">${dataText().replace("Data:", "Data")} - </span>${list.length} ${list.length === 1 ? "caso" : "casos"} - ${brl(tot)} em aberto</p>`}
   <div class="tabs">
    <div class="card"><h3>BASES × QUANTIDADE</h3><p>Número de casos por base. Vermelho = mais casos. Clique numa base para ver o detalhe.</p><table class="xl" id="t1"></table></div>
    <div class="card"><h3>BASE × VALOR EM ABERTO</h3><p>Soma do valor das PNR por base. Vermelho = maior valor. Clique numa base para ver o detalhe.</p><table class="xl" id="t2"></table></div>
@@ -263,22 +340,25 @@ function render() {
     `<tr class=tot><td>Total Geral</td><td class=v><div><span>R$</span><span>${num(tot)}</span></div></td></tr>`;
   document.querySelectorAll("#panel tr[data-b]").forEach(tr => tr.onclick = () => openDetail(tr.dataset.b));
   const D = {};
-  for (const r of rows.filter(byTipo)) { const o = D[r.data] ??= {q: 0, v: 0}; o.q++; o.v += r.valor; }
-  const ds = Object.keys(D).sort(), dq = colorFn(ds.map(d => D[d].q)), dv = colorFn(ds.map(d => D[d].v));
+  for (const r of rows.filter(r => byTipo(r) && matchesSearch(r) && (search || chartPeriod(r)))) { const key = periodKey(r.data); const o = D[key] ??= {q: 0, v: 0}; o.q++; o.v += r.valor; }
+  const ds = Object.keys(D).sort(), labels = ds.map(d => ds.length > 12 && /^\d{4}-/.test(d) ? ddmm(d).slice(0, 5) : periodLabel(d)), dq = colorFn(ds.map(d => D[d].q)), dv = colorFn(ds.map(d => D[d].v));
   Chart.defaults.color = getComputedStyle(document.body).color;
-  vbar("#c3", ds, ds.map(d => D[d].q), ds.map(d => dq(D[d].q)), ds.map(d => String(D[d].q)));
-  vbar("#c4", ds, ds.map(d => D[d].v), ds.map(d => dv(D[d].v)), ds.map(d => "R$ " + Math.round(D[d].v).toLocaleString("pt-BR")));
+  vbar("#c3", ds, ds.map(d => D[d].q), ds.map(d => dq(D[d].q)), ds.map(d => String(D[d].q)), labels);
+  vbar("#c4", ds, ds.map(d => D[d].v), ds.map(d => dv(D[d].v)), ds.map(d => "R$ " + Math.round(D[d].v).toLocaleString("pt-BR")), labels);
 }
 function openDetail(base) {
+  const search = pnrQuery.trim();
+  const searchNorm = s => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  const matchesSearch = r => !search || searchNorm([r.id, r.rota, r.motorista, r.base, r.orig].join(" ")).includes(searchNorm(search));
   const items = rows.filter(r => displayBase(r) === base && matchesRegional(r) &&
-    (tipo === "TODOS" || (tipo === "XPT" ? rowHasXPT(r) : rowHasSVC(r))) && (data === "TUDO" || r.data === data));
+    (tipo === "TODOS" || (tipo === "XPT" ? rowHasXPT(r) : rowHasSVC(r))) && matchesSearch(r) && (search || selPeriod(r)));
   const tb = (s, cor) => {
     const l = items.filter(r => r.status === s).sort((a, b) => b.valor - a.valor);
-    return `<div class="card"><table class="xl d"><tr><th style="background:${cor}">DATA</th><th style="background:${cor}">STATUS</th><th style="background:${cor}">ID DA PNR</th><th style="background:${cor}">QTD</th><th style="background:${cor}">VALOR DAS PNR</th></tr>` +
-      l.map(r => `<tr><td class="date-field">${ddmm(r.data)}</td><td>${r.status}</td><td>${r.id}</td><td class=q>1</td><td class=v><div><span>R$</span><span>${num(r.valor)}</span></div></td></tr>`).join("") +
-      `<tr class=tot><td colspan=3>Total ${s}</td><td class=q>${l.length}</td><td class=v><div><span>R$</span><span>${num(l.reduce((t, r) => t + r.valor, 0))}</span></div></td></tr></table></div>`;
+    return `<div class="card"><table class="xl d"><tr><th style="background:${cor}">DATA</th><th style="background:${cor}">STATUS</th><th style="background:${cor}">ID DA PNR</th><th style="background:${cor}">NOME DO MOTORISTA</th><th style="background:${cor}">QTD</th><th style="background:${cor}">VALOR DAS PNR</th></tr>` +
+      l.map(r => `<tr><td class="date-field">${ddmm(r.data)}</td><td>${r.status}</td><td>${r.id}</td><td>${r.motorista || "—"}</td><td class=q>1</td><td class=v><div><span>R$</span><span>${num(r.valor)}</span></div></td></tr>`).join("") +
+      `<tr class=tot><td colspan=4>Total ${s}</td><td class=q>${l.length}</td><td class=v><div><span>R$</span><span>${num(l.reduce((t, r) => t + r.valor, 0))}</span></div></td></tr></table></div>`;
   };
-  $("#dpanel").innerHTML = `<h2 class="ttl">${base} · ${isXPT(base) ? "XPT" : "SVC"}</h2><p class="tsub date-context">Detalhe de cada PNR · Data: ${data === "TUDO" ? "(Tudo)" : ddmm(data)} · ordenado do maior valor para o menor</p><div class="tabs">${tb(ST[0], "#70AD47")}${tb(ST[1], "#4472C4")}</div>`;
+  $("#dpanel").innerHTML = `<h2 class="ttl">${base} · ${isXPT(base) ? "XPT" : "SVC"}</h2><p class="tsub date-context">Detalhe de cada PNR · ${dataText()} · ordenado do maior valor para o menor</p><div class="tabs">${tb(ST[0], "#70AD47")}${tb(ST[1], "#4472C4")}</div>`;
   $("#modal").hidden = false; $("#modal").scrollTop = 0; curBase = base;
 }
 let curBase = "";
@@ -299,10 +379,16 @@ function toggleExportDates() {
 $("#pnrDateToggle").onclick = toggleExportDates;
 $("#mDateToggle").onclick = toggleExportDates;
 syncDateToggle();
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").hidden = true; });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const m = $("#modal");
+  if (!m.hidden) m.hidden = true; // 1º Esc fecha o detalhe aberto
+  else if (presentation) togglePresentation();
+});
 const canvas = (el = $("#panel")) => html2canvas(el, {backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2, onclone: doc => {
   doc.querySelectorAll(".date-chart.is-hidden").forEach(x => x.style.display = "none");
   doc.querySelectorAll(".date-hide-btn").forEach(x => x.style.display = "none");
+  if (!showDatesInExport) doc.querySelectorAll(".resumo-data").forEach(x => x.remove());
   if (!showDatesInExport) doc.querySelectorAll(".date-field,.date-context").forEach(x => {
     x.classList.add("date-obscured");
     x.style.color = "transparent";
@@ -344,16 +430,19 @@ $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === 
   setTheme(t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); }
 
 
-// Restaura automaticamente os dois arquivos da Análise PNR, como a Análise Forms.
+// Restaura automaticamente os arquivos da Análise PNR, como a Análise Forms.
 (async function restoreSavedPnr(){
-  const [savedPnr, savedBsc, pnrName, bscName] = await Promise.all([
-    getPnrData("pnr_rows"), getPnrData("bsc_rows"), getPnrData("pnr_name"), getPnrData("bsc_name")
+  const [savedPnr, savedBsc, savedDrivers, pnrName, bscName, driverName] = await Promise.all([
+    getPnrData("pnr_rows"), getPnrData("bsc_rows"), getPnrData("driver_rows"), getPnrData("pnr_name"), getPnrData("bsc_name"), getPnrData("driver_name")
   ]);
   if (Array.isArray(savedPnr) && savedPnr.length) {
     pnr = savedPnr; $("#s1").textContent = `${pnrName || "LOGISTICS_PNR salvo"} · ${pnr.length.toLocaleString("pt-BR")} linhas salvas`; $("#d1").classList.add("ok");
   }
   if (Array.isArray(savedBsc) && savedBsc.length) {
     bsc = savedBsc; $("#s2").textContent = `${bscName || "SRM BSC salvo"} · ${bsc.length.toLocaleString("pt-BR")} linhas salvas`; $("#d2").classList.add("ok");
+  }
+  if (Array.isArray(savedDrivers) && savedDrivers.length) {
+    driverRows = savedDrivers; $("#s3").textContent = `${driverName || "Motoristas salvo"} · ${driverRows.length.toLocaleString("pt-BR")} linhas salvas`; $("#d3").classList.add("ok");
   }
   if (pnr && bsc) setTimeout(build, 30);
 })();
