@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head><body><main>
-<div class="top"><h1>Análise PNR</h1><button id="theme"></button></div>
+<div class="top"><div class="brand-lockup"><img src="mascote-parceiro-spot.png" alt=""><h1>Análise PNR</h1></div><button id="theme"></button></div>
 <nav class="nav" id="nav"><button data-v="viewLost">📦 Análise PNR</button><button data-v="viewForms" class="on">📋 Análise Forms</button><button data-v="viewRecebimento">✅ Análise Recebimento</button></nav>
 <section id="viewLost" hidden>
 <p class="sub">Suba as duas planilhas principais. A planilha de Motoristas/Bandejas é opcional e preenche automaticamente o nome no detalhe quando contém o ID da bandeja/rota. O site refaz o seu tutorial (filtro de status, PROCX da rota no BSC, bases BRN/Null/ND) e monta os gráficos da Análise PNR.</p>
@@ -29,7 +29,8 @@
 <div><small>Data do caso</small><select id="fData"></select></div>
 <div><small>Buscar PNR, rota/bandeja ou motorista</small><input id="pQ" type="search" placeholder="ID da PNR, ID da rota ou motorista…" title="Ao buscar, a data selecionada é ignorada."></div>
 <span class="sp"></span>
-<button id="pnrDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="bShot">📷 Baixar print</button><button id="bCopy">📋 Copiar print</button>
+<div class="period-control"><small>Período dos gráficos</small><div id="pPeriod" class="seg"><button type="button" data-period="data" class="on">DATA</button><button type="button" data-period="quinzena">QUINZENA</button><button type="button" data-period="mes">MÊS</button></div></div>
+<button id="pPresentation" type="button" class="presentation-btn">APRESENTAÇÃO</button><button id="pnrDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="bShot">📷 Baixar print</button><button id="bCopy">📋 Copiar print</button>
 </div>
 <div id="panel"></div>
 </div>

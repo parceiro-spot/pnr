@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const ST = ["Com penalidade", "Aguardando comprovante"];
 let pnr = null, bsc = null, driverRows = null, rows = [], total = 0, statusAll = {};
-let cur = ST[0], tipo = "TODOS", data = "TUDO", regional = "TODAS", pnrQuery = "", charts = [];
+let cur = ST[0], tipo = "TODOS", data = "TUDO", regional = "TODAS", pnrQuery = "", pnrPeriod = "data", presentation = false, charts = [];
 let showDatesInExport = false, exporting = false;
 // "Ocultar data" nos gráficos por data: ativado (padrão) = o gráfico NÃO sai no print e fica meio transparente na tela.
 const hideDateChart = (() => {
@@ -205,6 +205,11 @@ function build() {
   $("#fData").onchange = e => { data = e.target.value; render(); };
   $("#pQ").value = pnrQuery;
   $("#pQ").oninput = e => { pnrQuery = e.target.value; render(); };
+  $("#pPeriod").querySelectorAll("button[data-period]").forEach(b => {
+    b.classList.toggle("on", b.dataset.period === pnrPeriod);
+    b.onclick = () => { pnrPeriod = b.dataset.period; $("#pPeriod").querySelectorAll("button[data-period]").forEach(x => x.classList.toggle("on", x === b)); render(); };
+  });
+  $("#pPresentation").onclick = togglePresentation;
   $("#fStatus").innerHTML = ""; $("#fTipo").innerHTML = "";
   ST.forEach(s => seg("#fStatus", s, () => cur === s, () => cur = s));
   [["TODOS", "Todas (XPT + SVC)"], ["XPT", "XPT"], ["SVC", "SVC"]].forEach(([k, t]) => seg("#fTipo", t, () => tipo === k, () => tipo = k));
@@ -250,14 +255,38 @@ const topLabel = {
     ctx.restore();
   }
 };
-function vbar(id, keys, vals, colors, texts) {
+function vbar(id, keys, vals, colors, texts, labels = keys) {
   charts.push(new Chart($(id), {
     type: "bar", plugins: [topLabel],
-    data: {labels: keys.map(d => ddmm(d)), datasets: [{data: vals, backgroundColor: colors, labels: texts}]},
+    data: {labels, datasets: [{data: vals, backgroundColor: colors, labels: texts}]},
     options: {maintainAspectRatio: false, animation: false, ...(exporting ? {devicePixelRatio: 2} : {}), layout: {padding: {top: keys.length > 14 ? 90 : 24}},
       plugins: {legend: {display: false}, tooltip: {enabled: false}},
       scales: {y: {display: false}, x: {grid: {display: false}, ticks: {autoSkip: false, font: {size: 12, weight: "bold"}}}}}
   }));
+}
+const periodKey = date => {
+  if (!date) return "SEM DATA";
+  if (pnrPeriod === "mes") return date.slice(0, 7);
+  if (pnrPeriod === "quinzena") return date.slice(0, 7) + "-" + (Number(date.slice(8, 10)) <= 15 ? "1" : "2");
+  return date;
+};
+const periodLabel = key => {
+  if (pnrPeriod === "mes") {
+    const [y, m] = key.split("-");
+    return `${m}/${y}`;
+  }
+  if (pnrPeriod === "quinzena") {
+    const [y, m, q] = key.split("-");
+    return `${q === "1" ? "1ª" : "2ª"} quinzena · ${m}/${y}`;
+  }
+  return key === "SEM DATA" ? key : ddmm(key);
+};
+function togglePresentation() {
+  presentation = !presentation;
+  document.body.classList.toggle("presentation-mode", presentation);
+  const b = $("#pPresentation");
+  if (b) { b.textContent = presentation ? "SAIR DA APRESENTAÇÃO" : "APRESENTAÇÃO"; b.setAttribute("aria-pressed", String(presentation)); }
+  if (presentation) { $("#modal").hidden = true; window.scrollTo({top: 0, behavior: "smooth"}); }
 }
 function render() {
   charts.forEach(c => c.destroy()); charts = [];
@@ -294,11 +323,11 @@ function render() {
     `<tr class=tot><td>Total Geral</td><td class=v><div><span>R$</span><span>${num(tot)}</span></div></td></tr>`;
   document.querySelectorAll("#panel tr[data-b]").forEach(tr => tr.onclick = () => openDetail(tr.dataset.b));
   const D = {};
-  for (const r of rows.filter(r => byTipo(r) && matchesSearch(r))) { const o = D[r.data] ??= {q: 0, v: 0}; o.q++; o.v += r.valor; }
-  const ds = Object.keys(D).sort(), dq = colorFn(ds.map(d => D[d].q)), dv = colorFn(ds.map(d => D[d].v));
+  for (const r of rows.filter(r => byTipo(r) && matchesSearch(r))) { const key = periodKey(r.data); const o = D[key] ??= {q: 0, v: 0}; o.q++; o.v += r.valor; }
+  const ds = Object.keys(D).sort(), labels = ds.map(periodLabel), dq = colorFn(ds.map(d => D[d].q)), dv = colorFn(ds.map(d => D[d].v));
   Chart.defaults.color = getComputedStyle(document.body).color;
-  vbar("#c3", ds, ds.map(d => D[d].q), ds.map(d => dq(D[d].q)), ds.map(d => String(D[d].q)));
-  vbar("#c4", ds, ds.map(d => D[d].v), ds.map(d => dv(D[d].v)), ds.map(d => "R$ " + Math.round(D[d].v).toLocaleString("pt-BR")));
+  vbar("#c3", ds, ds.map(d => D[d].q), ds.map(d => dq(D[d].q)), ds.map(d => String(D[d].q)), labels);
+  vbar("#c4", ds, ds.map(d => D[d].v), ds.map(d => dv(D[d].v)), ds.map(d => "R$ " + Math.round(D[d].v).toLocaleString("pt-BR")), labels);
 }
 function openDetail(base) {
   const search = pnrQuery.trim();
