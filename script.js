@@ -108,7 +108,9 @@ function bscKeep() {
 function driverKeep() {
   let K = null;
   return r => {
-    K ??= {bandeja: findKey(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]), motorista: findKey(r, ["NOME DO MOTORISTA", "MOTORISTA", "DRIVER"])};
+    // O report_carrier do Mercado Livre usa "Nome do transportador";
+    // outros relatórios usam "Nome do motorista". Aceitamos os dois.
+    K ??= {bandeja: findKey(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]), motorista: findKey(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"])};
     return {bandeja: K.bandeja ? r[K.bandeja] : "", motorista: K.motorista ? r[K.motorista] : ""};
   };
 }
@@ -165,7 +167,7 @@ function build() {
   const motoristas = new Map();
   for (const r of (driverRows || [])) {
     const k = routeKey(field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]));
-    const nome = field(r, ["NOME DO MOTORISTA", "MOTORISTA", "DRIVER"]);
+    const nome = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]);
     if (k && nome && !motoristas.has(k)) motoristas.set(k, nome);
   }
   rows = []; statusAll = {}; total = pnr.length;
@@ -176,7 +178,7 @@ function build() {
     if (!ST.includes(st)) continue;
     const orig = field(r, ["ESTAÇÃO DE ORIGEM", "ORIGEM"]), rota = field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]);
     const hit = mp.get(routeKey(rota)), x = hit?.xpt || "", svc = hit?.svc || "";
-    const motorista = field(r, ["NOME DO MOTORISTA", "MOTORISTA", "DRIVER"]) || motoristas.get(routeKey(rota)) || "";
+    const motorista = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]) || motoristas.get(routeKey(rota)) || "";
     const ok = !!hit;
     if (ok) achou++;
     // Mesma regra das colunas CHECK/BASES do Relatório da planilha da Luiza:
