@@ -121,7 +121,10 @@ function load(file, st, cb, box, keep) {
       const wb = XLSX.read(buf, {type: "array", cellDates: false});
       const first = wb.SheetNames[0];
       const raw = first ? XLSX.utils.sheet_to_json(wb.Sheets[first], {defval: ""}) : [];
-      const out = keep ? raw.map(keep()) : raw;
+      // `keep` já é a função criada no wire (driverKeep/bscKeep).
+      // Chamar keep() aqui antes do map transformava o retorno em objeto
+      // e fazia o XLSX falhar com "object is not a function".
+      const out = keep ? raw.map(keep) : raw;
       cb(out, file); $(st).textContent = file.name + " · " + out.length.toLocaleString("pt-BR") + " linhas";
       $(box).classList.add("ok"); setTimeout(build, 30);
     }).catch(e => { $(st).textContent = "erro ao ler " + file.name + ": " + (e && e.message || e); });
