@@ -84,6 +84,7 @@
     return r ? r.nome : SEM_REG;
   }
   function normStatus(v) {
+    if (canonVal(v)) return "PENDENTE"; // nome de validador digitado na coluna de status não é status
     const n = N(v);
     if (!n) return "PENDENTE";
     if (n.includes("ANALISE")) return "NÃO SUBIR"; // "EM ANÁLISE" = não subir
@@ -391,7 +392,7 @@
     if (A.cases.length) for (const c of A.cases) if (c.status && !BUILTIN_ST.has(c.status)) set.add(c.status);
     foundSt = [...set].sort((x, y) => x.localeCompare(y, "pt-BR"));
   };
-  const extraStatuses = () => [...new Set([...stCfg.custom, ...foundSt])].filter(x => x && !BUILTIN_ST.has(x));
+  const extraStatuses = () => [...new Set([...stCfg.custom, ...foundSt])].filter(x => x && !BUILTIN_ST.has(x) && !canonVal(x));
   const cap = x => x.charAt(0) + x.slice(1).toLocaleLowerCase("pt-BR");
   const statusTabs = () => [...STATUS_TABS.filter(t => t[0] !== "TODOS"), ...extraStatuses().map(x => [x, cap(x)]), ["TODOS", "Todas"]];
   const label = x => (statusTabs().find(t => t[0] === x) || [0, x])[1];
@@ -1605,11 +1606,14 @@
   const savedMsgs = store.get("forms_msgs", null);
   const oldCustomMsgs = store.get("forms_custom_msgs", []);
   let MSGS = savedMsgs !== null ? validMsgs(savedMsgs) : DEFAULT_MSGS.concat(validMsgs(oldCustomMsgs));
-  // Mensagens fixas: entram também para quem já tinha a lista salva no navegador.
+  // Mensagens fixas: entram também para quem já tinha a lista salva no navegador, sem repetir título.
+  const msgKey = t => t.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase();
   [
     ["Acareação Física", "Cliente confirma recebimento do produto por meio de acareação física."],
-    ["Endereço errado", "Erro do buyer, o comprador cadastrou o endereço errado para entrega do produto."]
-  ].forEach(f => { if (!MSGS.some(m => m[0].trim().toLowerCase() === f[0].toLowerCase())) MSGS.push(f); });
+    ["Endereço errado", "Erro do buyer, o comprador cadastrou o endereço errado para entrega do produto."],
+    ["Golpe ao cliente - CARTA", "A entrega foi feita corretamente, porém o vendedor aplicou um golpe ao comprador, enviando uma carta no lugar do produto, dizendo que em poucos dias a encomenda será entregue."]
+  ].forEach(f => { const i = MSGS.findIndex(m => msgKey(m[0]) === msgKey(f[0])); if (i < 0) MSGS.push(f); else MSGS[i] = f; });
+  MSGS = MSGS.filter((m, i) => MSGS.findIndex(x => msgKey(x[0]) === msgKey(m[0])) === i);
   function persistMsgs() {
     store.set("forms_msgs", MSGS);
     // Mantém compatibilidade com versões anteriores que só salvavam mensagens adicionadas.
