@@ -7,7 +7,7 @@
   const STATUS = ["A VALIDAR", "ANULADA", "EM REVISÃO", "PARA FATURAMENTO", "COMPROVANTE CARREGADO", "SEM RETORNO DO CLIENTE"];
   const VAL_KEY = "pnr_recebimento_validadores";
   const VAL_DEFAULT = ["LUIZA FRANÇA", "KETHELLY OLIVEIRA", "EDUARDA CARVALHO", "VITÓRIA NASCIMENTO"];
-  let VALIDADORES = (() => { try { const x = JSON.parse(localStorage.getItem(VAL_KEY) || "null"); return Array.isArray(x) ? x.filter(v => typeof v === "string" && v.trim() && norm(v) !== "VITOR MENDES") : VAL_DEFAULT.slice(); } catch (e) { return VAL_DEFAULT.slice(); } })();
+  const VALIDADORES = window.FormsCore.VALIDADORES; // mesma lista fixa do Forms
   const saveValidators = () => { try { localStorage.setItem(VAL_KEY, JSON.stringify(VALIDADORES)); } catch (e) {} };
   const todayISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const fmtDate = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
@@ -18,23 +18,11 @@
   const setOptions = (el, values, blank = false) => { $(el).innerHTML = (blank ? '<option value="">— Selecione —</option>' : "") + values.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join(""); };
   setOptions("#rStatus", STATUS);
   function fillValidators(current = "") {
-    const list = current && !VALIDADORES.some(v => norm(v) === norm(current)) ? [...VALIDADORES, current] : VALIDADORES;
-    $("#rValidator").innerHTML = '<option value="">— Sem validador —</option>' + list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
-    $("#rValidator").value = current && current !== "— Sem validador —" ? current : "";
+    $("#rValidator").innerHTML = '<option value="">— Sem validador —</option>' + VALIDADORES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+    $("#rValidator").value = window.FormsCore.canonVal(current);
   }
   fillValidators();
-  $("#rValAdd").onclick = () => {
-    const name = (prompt("Nome do validador para adicionar:") || "").trim().replace(/\s+/g, " ").toUpperCase();
-    if (!name) return;
-    if (!VALIDADORES.some(v => norm(v) === norm(name))) { VALIDADORES.push(name); saveValidators(); }
-    fillValidators(VALIDADORES.find(v => norm(v) === norm(name)));
-  };
-  $("#rValDel").onclick = () => {
-    const name = $("#rValidator").value;
-    if (!name) { $("#rParseStatus").textContent = "Selecione um validador na lista para excluir."; return; }
-    if (!confirm(`Excluir "${name}" da lista de validadores? Registros já salvos com esse nome não mudam.`)) return;
-    VALIDADORES = VALIDADORES.filter(v => v !== name); saveValidators(); fillValidators();
-  };
+  $("#rValAdd").hidden = $("#rValDel").hidden = true;
   const cleanPhone = text => {
     const marked = String(text).match(/(?:telefone|celular|whatsapp|fone|número)[^\d(+]{0,15}(\+?\(?\d[\d\s().-]{8,16}\d)/i);
     if (marked) return marked[1].trim();

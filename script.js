@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const ST = ["Com penalidade", "Aguardando comprovante"];
-let pnr = null, bsc = null, driverRows = null, rows = [], total = 0, statusAll = {};
+let regTodas = [], pnr = null, bsc = null, driverRows = null, rows = [], total = 0, statusAll = {};
 let cur = ST[0], tipo = "TODOS", data = "TUDO", regional = "TODAS", pnrQuery = "", pnrPeriod = "data", pnrMonth = "", pnrQ = "AMBAS", presentation = false, charts = [];
 let showDatesInExport = false, exporting = false;
 // "Ocultar data" nos gráficos por data: ativado (padrão) = o gráfico NÃO sai no print e fica meio transparente na tela.
@@ -173,23 +173,23 @@ function build() {
     const nome = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]);
     if (k && nome && !motoristas.has(k)) motoristas.set(k, nome);
   }
-  rows = []; statusAll = {}; total = pnr.length;
-  let achou = 0, brnFora = 0;
+  rows = []; statusAll = {}; total = pnr.length; regTodas = [];
+  let brnFora = 0;
   for (const r of pnr) {
     const st = field(r, ["STATUS"]);
     statusAll[st] = (statusAll[st] || 0) + 1;
-    if (!ST.includes(st)) continue;
     const orig = field(r, ["ESTAÇÃO DE ORIGEM", "ORIGEM"]), rota = field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]);
     const hit = mp.get(routeKey(rota)), x = hit?.xpt || "", svc = hit?.svc || "";
-    const motorista = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]) || motoristas.get(routeKey(rota)) || "";
-    const ok = !!hit;
-    if (ok) achou++;
     // Mesma regra das colunas CHECK/BASES do Relatório da planilha da Luiza:
     //  - rota não achada na BSC (ou sem SVC)  -> estação de origem do LOGISTICS
     //  - XPT = null                          -> base SVC da BSC
     //  - senão                               -> base XPT da BSC
     const nulo = v => ["", "NULL"].includes((v || "").toString().trim().toUpperCase());
     const base = (!hit || nulo(svc)) ? orig.trim() : (nulo(x) ? svc.trim() : x.trim());
+    regTodas.push(regionForBase(base));
+    if (!ST.includes(st)) continue;
+    const motorista = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]) || motoristas.get(routeKey(rota)) || "";
+    const ok = !!hit;
     // Na aba Análise da planilha as bases BRN ficam desmarcadas no filtro: esses casos não entram em nada.
     if (/^BRN/i.test(base)) { brnFora++; continue; }
     const reg = regionForBase(base);
@@ -219,14 +219,20 @@ function build() {
   ST.forEach(s => seg("#fStatus", s, () => cur === s, () => cur = s));
   [["TODOS", "Todas (XPT + SVC)"], ["XPT", "XPT"], ["SVC", "SVC"]].forEach(([k, t]) => seg("#fTipo", t, () => tipo === k, () => tipo = k));
   $("#bShot").onclick = () => shot(false); $("#bCopy").onclick = () => shot(true); 
-  const n = s => rows.filter(r => r.status === s);
-  const vsum = a => a.reduce((t, r) => t + r.valor, 0);
-  $("#resumo").innerHTML =
-    k("Casos na bandeja", total.toLocaleString("pt-BR"), "linhas do LOGISTICS_PNR (todos os status)") +
-    ST.map(s => k(s, n(s).length.toLocaleString("pt-BR"), brl(vsum(n(s))) + " em aberto")).join("") +
-    k("Rotas achadas no BSC", achou.toLocaleString("pt-BR"), "de " + rows.length.toLocaleString("pt-BR") + " casos filtrados; o resto usa a base de origem");
   $("#app").hidden = false;
   render();
+}
+function renderResumo() {
+  const todas = regional === "TODAS";
+  const daRegional = todas ? rows : rows.filter(r => r.regional === regional);
+  const casos = todas ? total : regTodas.filter(x => x === regional).length;
+  const n = s => daRegional.filter(r => r.status === s);
+  const vsum = a => a.reduce((t, r) => t + r.valor, 0);
+  const num = v => v.toLocaleString("pt-BR");
+  $("#resumo").innerHTML =
+    k(`Casos na bandeja - <b class="resumo-regional">${todas ? "TODAS" : regional}</b>`, num(casos), "linhas do LOGISTICS_PNR (todos os status)") +
+    ST.map(s => k(s, num(n(s).length), brl(vsum(n(s))) + " em aberto")).join("") +
+    k("Rotas achadas no BSC", num(daRegional.filter(r => r.ok).length), "de " + num(daRegional.length) + " casos filtrados; o resto usa a base de origem");
 }
 const k = (t, v, s) => `<div class="k"><small>${t}</small><div>${v}</div><em>${s}</em></div>`;
 function seg(box, text, on, set) {
@@ -308,6 +314,7 @@ function togglePresentation() {
 }
 function render() {
   charts.forEach(c => c.destroy()); charts = [];
+  renderResumo();
   // Regional que só tem SVC (ex.: São Paulo): sem botão XPT e sem a frase de resumo
   const soSVC = regional !== "TODAS" && !rows.some(r => regionForBase(r.base) === regional && isXPT(r.base));
   if (soSVC && tipo === "XPT") tipo = "TODOS";

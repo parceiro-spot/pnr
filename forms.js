@@ -12,6 +12,12 @@
   ];
   const SEM_REG = "Sem regional";
   const VALIDADORES = ["LUIZA FRANÇA", "KETHELLY", "EDUARDA CARVALHO", "VITÓRIA"];
+  // Só estes quatro são aceitos como validador; qualquer outro nome aparece como "sem validador".
+  const canonVal = v => {
+    const k = String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toUpperCase()
+      .replace(/^KETHELLY OLIVEIRA$/, "KETHELLY").replace(/^VITORIA NASCIMENTO$/, "VITORIA");
+    return VALIDADORES.find(x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "") === k) || "";
+  };
   const DEFAULT_EXCLUDED_IDS = ["47495708033"];
   let excludedIds = new Set(); // (não usado mais: o ✕ só oculta, não tira o ID da análise)
 
@@ -328,7 +334,7 @@
     return { rows: ordered, added, updated };
   }
 
-  const Core = { colMap, mergeRows, formsOrder, chronoDedupe, currentRowIndexes, VALIDADORES, prettyMotivo, driveId, URLS, analyze, applyEdits, extractIds, extractCodes, regionOf, parseTs, normStatus, REGIONAIS, SEM_REG, LOGISTIC_URL, dayKey, fmtDay, fmtDT, esc };
+  const Core = { canonVal, colMap, mergeRows, formsOrder, chronoDedupe, currentRowIndexes, VALIDADORES, prettyMotivo, driveId, URLS, analyze, applyEdits, extractIds, extractCodes, regionOf, parseTs, normStatus, REGIONAIS, SEM_REG, LOGISTIC_URL, dayKey, fmtDay, fmtDT, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = Core;
   root.FormsCore = Core;
   if (typeof document === "undefined") return;
@@ -365,7 +371,7 @@
   const SEM_VAL = "(sem validador)";
   const S = { st: "PENDENTE", reg: new Set(), val: new Set(), dt: "TUDO", sort: "old", q: "", limit: 100 };
   // nome do validador do pacote (usa o nome padrão da lista quando bate, senão o que veio do Forms)
-  const valOf = c => { const v = String(c.last.validador || "").trim(); if (!v) return SEM_VAL; return VALIDADORES.find(x => N(x) === N(v)) || v; };
+  const valOf = c => canonVal(c.last.validador) || SEM_VAL;
   const STATUS_TABS = [["PENDENTE", "A validar"], ["RECUSADA", "Recusadas"], ["ANEXADA", "Anexadas"], ["ANULADA", "Anuladas"], ["FATURADA", "Faturadas"], ["NÃO SUBIR", "Em analise"], ["TODOS", "Todas"]];
   const BADGE = { PENDENTE: "b-pen", RECUSADA: "b-rec", ANEXADA: "b-ane", ANULADA: "b-anu", FATURADA: "b-fat", "NÃO SUBIR": "b-nsub" };
   const SING = { PENDENTE: "A validar", RECUSADA: "Recusada", ANEXADA: "Anexada", ANULADA: "Anulada", FATURADA: "Faturada", "NÃO SUBIR": "Em analise" };
@@ -643,7 +649,7 @@
       ? `<div class="forms-alert-new-box"><b>📥 FILA DE ANÁLISE</b><small>Os itens permanecem aqui após mudar de status. “Atualizar” adiciona novos A validar.</small></div>${queue.map(item => {
         const c = byId.get(String(item.id)), id = String(item.id);
         const time = c?.last?.ts instanceof Date ? fmtDT(c.last.ts) : item.time || "envio sem data";
-        const status = c?.status || "PENDENTE", currentValidator = c?.last?.validador || "";
+        const status = c?.status || "PENDENTE", currentValidator = canonVal(c?.last?.validador);
         const validatorExtra = currentValidator && !VALIDADORES.some(v => N(v) === N(currentValidator)) ? `<option value="${esc(currentValidator)}" selected>${esc(currentValidator)}</option>` : "";
         const statusOptions = statusTabs().filter(([key]) => key !== "TODOS").map(([key, text]) => `<option value="${esc(key)}">${esc(text)}</option>`).join("");
         const controls = status === "PENDENTE"
@@ -654,7 +660,7 @@
       : `<p class="mu">Nenhum item na fila. Clique em Atualizar para adicionar os novos A VALIDAR.</p>`;
     const publish = queue.filter(item => (byId.get(String(item.id))?.status || "PENDENTE") === "PENDENTE").map(item => {
       const c = byId.get(String(item.id));
-      return { id: String(item.id), base: c?.code || c?.last?.baseRaw || "Base não identificada", validator: c?.last?.validador || "", validators: VALIDADORES, statusOptions: statusTabs().filter(([key]) => key !== "TODOS").map(([value, label]) => ({ value, label })), time: c?.last?.ts instanceof Date ? fmtDT(c.last.ts) : item.time || "envio sem data", photos: c?.last?.urls || item.photos || [] };
+      return { id: String(item.id), base: c?.code || c?.last?.baseRaw || "Base não identificada", validator: canonVal(c?.last?.validador), validators: VALIDADORES, statusOptions: statusTabs().filter(([key]) => key !== "TODOS").map(([value, label]) => ({ value, label })), time: c?.last?.ts instanceof Date ? fmtDT(c.last.ts) : item.time || "envio sem data", photos: c?.last?.urls || item.photos || [] };
     });
     const signature = JSON.stringify(publish);
     if (signature !== publishedPendingSignature) {
@@ -739,7 +745,7 @@
     if (["RECUSADA", "NÃO SUBIR"].includes(normStatus(status))) {
       const origMot = c.last.edited ? c.last.origMot : c.last.motRecusa;
       if (reason !== origMot) { ed.m = reason; ed.om = origMot || ""; }
-    } else { delete ed.m; delete ed.om; }
+    }
     keepEdit(c, ed); reanalyze(); render();
     toast(`Status de ${c.id} atualizado para ${badge(normStatus(status))}.`);
   }
@@ -1052,15 +1058,19 @@
     const orig = L.edited ? L.origStatus : L.status;
     const extra = c.status !== "PENDENTE" && !SEL.some(x => x[0] === c.status) ? `<option value="${esc(c.status)}" selected>${esc(c.status)}</option>` : "";
     const sel = `<select class="stsel" data-sel="${c.id}" data-s="${esc(c.status)}"${stStyle(c.status, "sel")} title="Marcar o status deste pacote">${orig === "PENDENTE" ? `<option value=""${c.status === "PENDENTE" ? " selected" : ""}>— A validar —</option>` : ""}${SEL.map(([v, t]) => `<option value="${v}"${c.status === v ? " selected" : ""}>${t}</option>`).join("")}${extra}</select>`;
-    const vNow = L.validador || "", vExtra = vNow && !VALIDADORES.some(v => N(v) === N(vNow)) ? `<option value="${esc(vNow)}" selected>${esc(vNow)}</option>` : "";
+    const vNow = canonVal(L.validador), vExtra = vNow && !VALIDADORES.some(v => N(v) === N(vNow)) ? `<option value="${esc(vNow)}" selected>${esc(vNow)}</option>` : "";
     const vsel = `<select class="valsel" data-val="${c.id}" data-v="${esc(N(vNow))}" title="Quem validou este pacote">${vNow ? "" : '<option value="" selected>— Validador —</option>'}${VALIDADORES.map(v => `<option value="${v}"${N(v) === N(vNow) ? " selected" : ""}>${v}</option>`).join("")}${vExtra}</select>`;
-    const mr = ["RECUSADA", "NÃO SUBIR"].includes(c.status) ? `<input class="mr" data-mr="${c.id}" placeholder="${c.status === "NÃO SUBIR" ? "Motivo da análise (escreva aqui)" : "Motivo da recusa (escreva aqui)"}" value="${esc(L.motRecusa)}">` : "";
-    const hist = `<div class="h hh">${c.recusas}× recusada neste ID · ${c.tent} envio${c.tent > 1 ? "s" : ""}</div>` + c.att.map((a, ix) => ({ a, ix })).reverse().map(({ a, ix }) => `<div class="h"><span>${fmtDT(a.ts)}</span><span>${esc(a.validador) || "—"}</span><span class="bd ${BADGE[a.status] || ""}"${stStyle(a.status, "badge")}>${esc(badge(a.status))}</span><span>${esc(prettyMotivo(a.motivo)) || "—"}</span>${a.urls.length ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.urls[0])}" title="Abrir a foto desse envio">📷</a>` : ""}${a.motRecusa ? `<em>Motivo da recusa: ${esc(a.motRecusa)}</em>` : ""}</div>`).join("");
+    const mrTxt = c.status === "RECUSADA" ? "Motivo da recusa (escreva aqui)" : c.status === "NÃO SUBIR" ? "Motivo da análise (escreva aqui)" : "Motivo / observação (escreva aqui)";
+    const mr = `<input class="mr" data-mr="${c.id}" placeholder="${mrTxt}" value="${esc(L.motRecusa)}">`;
+    // Histórico: só envios ANTERIORES já validados. O envio atual do card (o último) nunca entra na conta.
+    const ant = c.att.slice(0, -1).filter(a => a.status !== "PENDENTE");
+    const antRec = ant.filter(a => a.status === "RECUSADA").length;
+    const hist = `<div class="h hh">${ant.length} no histórico · ${antRec}× recusada antes</div>` + ant.map((a, ix) => ({ a, ix })).reverse().map(({ a, ix }) => `<div class="h"><span>${fmtDT(a.ts)}</span><span>${esc(canonVal(a.validador)) || "—"}</span><span class="bd ${BADGE[a.status] || ""}"${stStyle(a.status, "badge")}>${esc(badge(a.status))}</span><span>${esc(prettyMotivo(a.motivo)) || "—"}</span>${a.urls.length ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.urls[0])}" title="Abrir a foto desse envio">📷</a>` : ""}${a.motRecusa ? `<em>${a.status === "RECUSADA" ? "Motivo da recusa" : "Motivo"}: ${esc(a.motRecusa)}</em>` : ""}</div>`).join("");
     return `<div class="fr${c.recusas >= 2 ? " hot" : ""}${L.edited ? " ed" : ""}${c.id === tratando ? " trat" : ""}${selectedIds.has(c.id) ? " selected" : ""}" data-id="${c.id}">
   <div class="c1"><b class="${idClass}">${c.id}</b>${sameIdNotice}<button class="mini" data-cp="${c.id}" title="Copiar ID">⧉</button><button class="mini remove-id" data-remove="${c.id}" title="Ocultar este ID: some da lista e não entra na cópia nem no BAIXAR FORMS">✕</button><div class="mu">${c.code ? esc(c.code) + " · " : ""}${esc(c.regiao)}${c.lote ? " · enviado em lote" : ""}</div>${L.focal ? `<div class="mu focal">Focal: ${esc(L.focal)}</div>` : ""}<button class="mini cpall" data-cpall="${c.id}" title="Copiar mensagem completa">⧉ Copiar mensagem ID, base e focal</button></div>
   <div class="c2">${sel} ${rec}${L.edited ? ' <span class="edtag">✎ editado</span>' : ""}<div class="vrow">${vsel}</div><div class="mu">${c.tent} envio${c.tent > 1 ? "s" : ""} · último ${fmtDT(L.ts)}</div></div>
   <div class="c3"><div class="mot" title="${esc(L.motivo)}">${esc(prettyMotivo(L.motivo)) || "—"}</div><div class="mu">Motorista: ${esc(L.motorista) || "—"}</div>${c.id === tratando ? tratTag(c.id) : ""}${mr}</div>
-  <div class="c4">${caso}${msgTrat}${evid}${c.tent > 1 ? `<button class="mini" data-h="${c.id}">Histórico (${c.tent})</button>` : ""}</div>
+  <div class="c4">${caso}${msgTrat}${evid}${ant.length ? `<button class="mini" data-h="${c.id}">Histórico (${ant.length})</button>` : ""}</div>
   <div class="hist" hidden>${hist}</div>
 </div>`;
   }
@@ -1336,7 +1346,6 @@
     } else {
       if (el.value === "" || normStatus(el.value) === orig) { delete ed.s; delete ed.os; }
       else { ed.s = el.value; ed.os = orig; }
-      if (!["RECUSADA", "NÃO SUBIR"].includes(ed.s ? normStatus(ed.s) : orig)) { delete ed.m; delete ed.om; }
     }
     keepEdit(c, ed); reanalyze();
     // troca só essa linha (ela continua na lista até você mudar o filtro) e atualiza os contadores
@@ -1345,7 +1354,7 @@
     const nr = tmp.firstElementChild; row.replaceWith(nr);
     if (open) nr.querySelector(".hist").hidden = false;
     markTrat(c.id); // mudou status/validador: a ação já foi feita, agora abre centralizado
-    const mi = nr.querySelector(".mr"); if (mi && !mi.value) mi.focus();
+    const mi = nr.querySelector(".mr"); if (mi && !mi.value && ["RECUSADA", "NÃO SUBIR"].includes(byId.get(c.id).status)) mi.focus();
     renderTop(currentList());
   });
   $("#fDt").onchange = e => { S.dt = e.target.value; S.limit = 100; A && render(); };

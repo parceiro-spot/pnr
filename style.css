@@ -567,3 +567,17 @@ body.presentation-mode #pnrDateToggle,body.presentation-mode #bShot{display:none
 /* neon suave embaixo do Total das tabelas */
 .card table:has(tr.tot),:root[data-theme="dark"] body.presentation-mode .card table:has(tr.tot){box-shadow:0 4px 10px -3px rgba(132,204,40,.75)}
 .card table tr.tot td,.xl tr.tot td{border-bottom:2px solid rgba(132,204,40,.85)}
+
+/* tutorial em texto corrido, dentro do card */
+.drop .upload-help b{display:inline}
+/* nome da regional no primeiro cartão */
+.k small .resumo-regional{color:#e8720c;font-weight:800}
+/* apresentação: sem cards de planilha e botão Sair menor */
+body.presentation-mode #viewLost .drops{display:none!important}
+body.presentation-mode #pPresentation{padding:6px 14px;font-size:11.5px;width:auto}
+
+#rValAdd[hidden],#rValDel[hidden]{display:none!important}
+
+/* apresentação: "Copiar print" vira só o símbolo de foto */
+body.presentation-mode #bCopy{font-size:0;padding:6px 12px;line-height:1}
+body.presentation-mode #bCopy::before{content:"";display:block;width:19px;height:19px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/contain no-repeat}
