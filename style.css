@@ -587,6 +587,8 @@ button.msgchip{max-width:100%;white-space:normal;text-align:left}
 
 /* Ofensores por motorista */
 .ofens{margin-top:12px}
+.of-print-context{margin:6px 0 10px!important;color:var(--spot-dark)!important;font-size:12px!important;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.of-context-penalty{color:#c62828}.of-context-proof{color:#b77900}.of-context-type{color:#7b3fb5}.of-context-regional{color:#1769aa}
 .ofens-actions{display:flex;gap:8px;flex-wrap:wrap}
 .of-driver-status{font-size:11px;color:var(--mu);align-self:center;max-width:220px}
 .of-filter-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.of-filter-label{font-size:10px;font-weight:800;color:var(--mu);letter-spacing:.05em;margin-right:2px}.of-filter-group button{padding:6px 9px;font-size:11px}.of-filter-group button.on{background:var(--ac);border-color:var(--ac);color:#fff}.of-regional{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:var(--mu);letter-spacing:.05em}.of-regional select{padding:6px 8px;font-size:11px;font-weight:600;color:var(--tx)}
