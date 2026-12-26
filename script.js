@@ -243,7 +243,7 @@ function build() {
   $("#fStatus").innerHTML = ""; $("#fTipo").innerHTML = "";
   ST.forEach(s => seg("#fStatus", s, () => cur === s, () => { cur = s; ofPadrao = true; }));
   [["TODOS", "Todas (XPT + SVC)"], ["XPT", "XPT"], ["SVC", "SVC"]].forEach(([k, t]) => seg("#fTipo", t, () => tipo === k, () => { tipo = k; ofPadrao = true; }));
-  $("#bShot").onclick = () => shot(false); $("#bCopy").onclick = () => shot(true); 
+  $("#bShot").onclick = () => shot(false);
   $("#app").hidden = false;
   render();
 }
@@ -339,20 +339,21 @@ function togglePresentation() {
 }
 const messageIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-4.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01"/></svg>`;
 const messageButton = (id, title) => `<button type="button" class="message-action" id="${id}" title="${title}" aria-label="${title}">${messageIcon()}</button>`;
+const cameraIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>`;
+const messageCameraButton = (id, title) => `<button type="button" class="message-action message-camera-action" id="${id}" title="${title}" aria-label="${title}">${cameraIcon()}</button>`;
 const brlMsg = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL"});
 const msgStatusLabel = s => s === "Com penalidade" ? "COM PENALIDADE" : "AGUARDANDO COMPROVANTE";
 function messagePackageText(list) {
-  const status = msgStatusLabel(cur), tipoMsg = tipo === "TODOS" ? "XPT + SVC" : tipo, totalValue = list.reduce((t, r) => t + r.valor, 0);
+  const tipoMsg = tipo === "TODOS" ? "XPT + SVC" : tipo, totalValue = list.reduce((t, r) => t + r.valor, 0);
   const statusHeader = cur === "Com penalidade" ? "🚨 COM PENALIDADE" : "⏳ AGUARDANDO COMPROVANTE";
-  const intro = cur === "Com penalidade" ? "casos com penalidade" : "pendências";
   const introSentence = cur === "Com penalidade" ? "Time, segue a atualização dos casos com penalidade e valores em aberto por base:" : "Time, segue a atualização das pendências e valores em aberto por base:";
   const byBase = agg(list), keys = Object.keys(byBase), byValue = [...keys].sort((a, b) => byBase[b].v - byBase[a].v), byQty = [...keys].sort((a, b) => byBase[b].q - byBase[a].q || byBase[b].v - byBase[a].v);
-  const lineValue = (b, i) => `${i + 1}. ${b}: ${brlMsg(byBase[b].v)} — ${byBase[b].q} ${byBase[b].q === 1 ? "caso" : "casos"}`;
-  const lineQty = (b, i) => `${i + 1}. ${b}: ${byBase[b].q} ${byBase[b].q === 1 ? "caso" : "casos"} — ${brlMsg(byBase[b].v)}`;
+  const lineValue = b => `${b}: ${brlMsg(byBase[b].v)} — ${byBase[b].q} ${byBase[b].q === 1 ? "caso" : "casos"}`;
+  const lineQty = b => `${b}: ${byBase[b].q} ${byBase[b].q === 1 ? "caso" : "casos"} — ${brlMsg(byBase[b].v)}`;
   const share = v => totalValue ? (v / totalValue * 100).toLocaleString("pt-BR", {maximumFractionDigits: 1}) : "0";
   const top3 = byValue.slice(0, 3), top3Value = top3.reduce((t, b) => t + byBase[b].v, 0);
-  const priority = byValue.length ? `Foco na reversão de ${byValue.slice(0, 3).join(", ")} pelo impacto financeiro, mantendo a cobrança de ${byQty.slice(0, 3).join(", ")} pelo volume de pendências.` : "Sem bases para priorização neste filtro.";
-  return `${statusHeader} — ${tipoMsg} ${cur === "Com penalidade" ? "🚨" : "⏳"}\n\n📊 ANÁLISE PNR | ${new Date().toLocaleDateString("pt-BR")} — ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}\n\n${introSentence}\n\n📊 VISÃO GERAL\n\n- Total: ${list.length} ${list.length === 1 ? "caso" : "casos"}\n- Valor em aberto: ${brlMsg(totalValue)}\n\n🔥 MAIORES IMPACTOS — VALORES EM ABERTO\n\n${byValue.slice(0, 10).map(lineValue).join("\n") || "Nenhum registro."}\n\n⚡ PONTOS DE ATENÇÃO — QUANTIDADE DE CASOS\n\n${byQty.slice(0, 10).map(lineQty).join("\n") || "Nenhum registro."}\n\n📌 OBSERVAÇÕES\n\n${byValue.length ? `- ${byValue[0]} lidera em valor, concentrando ${share(byBase[byValue[0]].v)}% do total.\n- As três bases de maior valor (${top3.join(", ")}) somam ${brlMsg(top3Value)}, aproximadamente ${share(top3Value)}% do total em aberto.\n\n` : ""}🎯 PRIORIDADE: ${priority}`;
+  const observacoes = byValue.length ? `- ${byValue[0]} lidera em valor, concentrando ${share(byBase[byValue[0]].v)}% do total.\n- As três bases de maior valor (${top3.join(", ")}) somam ${brlMsg(top3Value)}, aproximadamente ${share(top3Value)}% do total em aberto.` : "- Sem observações.";
+  return `${statusHeader} — ${tipoMsg} ${cur === "Com penalidade" ? "🚨" : "⏳"}\n\n📊 ANÁLISE PNR | ${new Date().toLocaleDateString("pt-BR")} — ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}\n\n${introSentence}\n\n📊 VISÃO GERAL\nTotal: ${list.length} ${list.length === 1 ? "caso" : "casos"}\nValor em aberto: ${brlMsg(totalValue)}\n\n🔥 MAIORES IMPACTOS — VALORES EM ABERTO\n${byValue.slice(0, 7).map(lineValue).join("\n") || "Nenhum registro."}\n\n⚡ PONTOS DE ATENÇÃO — QUANTIDADE DE CASOS\n${byQty.slice(0, 7).map(lineQty).join("\n") || "Nenhum registro."}\n\n📌 OBSERVAÇÕES\n\n${observacoes}`;
 }
 function messageDriversText() {
   const tipoMsg = ofTipo === "TODOS" ? "XPT + SVC" : ofTipo, motivoMsg = ofDesconto ? "FORAM PARA DESCONTO" : msgStatusLabel(ofStatus).toUpperCase(), title = ofDesconto ? "com risco de faturamento" : "com maior quantidade de casos";
@@ -368,6 +369,17 @@ async function copyMessage(text, button) {
   try { await navigator.clipboard.writeText(text); }
   catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
   if (button) { const label = button.getAttribute("aria-label") || "Copiar mensagem"; button.classList.add("copied"); button.title = "Mensagem copiada"; setTimeout(() => { button.classList.remove("copied"); button.title = label; }, 1400); }
+}
+async function copyPrintOnly(button, el) {
+  exporting = true;
+  try {
+    const includeOffenders = el?.classList?.contains("ofens") || printDrivers;
+    const c = await canvas(el, includeOffenders), image = await new Promise(resolve => c.toBlob(resolve, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({"image/png": image})]);
+    if (button) { const label = button.getAttribute("aria-label") || "Copiar print"; button.classList.add("copied"); button.title = "Print copiado"; setTimeout(() => { button.classList.remove("copied"); button.title = label; }, 1600); }
+  } catch (e) {
+    alert("Não foi possível copiar o print neste navegador.");
+  } finally { exporting = false; }
 }
 function render() {
   charts.forEach(c => c.destroy()); charts = [];
@@ -386,7 +398,7 @@ function render() {
   const tot = list.reduce((t, r) => t + r.valor, 0);
   const tipoReview = tipo === "TODOS" ? (soSVC ? "SVC" : "XPT + SVC") : tipo;
   const P = $("#panel");
-  P.innerHTML = `<div class="pnr-title-row"><h2 class="ttl">${cur.toUpperCase()} — ${tipoReview}</h2>${messageButton("msgPkg", "Copiar mensagem dos pacotes")}</div><p class="resumo-linha">${tipoReview} - <span class="resumo-data">${dataText().replace("Data:", "Data")} - </span>${list.length} ${list.length === 1 ? "caso" : "casos"} - ${brl(tot)} em aberto</p>
+  P.innerHTML = `<div class="pnr-title-row"><h2 class="ttl">${cur.toUpperCase()} — ${tipoReview}</h2>${messageCameraButton("msgPkgPrint", "Copiar print dos pacotes")}${messageButton("msgPkg", "Copiar mensagem dos pacotes")}</div><p class="resumo-linha">${tipoReview} - <span class="resumo-data">${dataText().replace("Data:", "Data")} - </span>${list.length} ${list.length === 1 ? "caso" : "casos"} - ${brl(tot)} em aberto</p>
   <div class="tabs">
    <div class="card"><h3>BASES × QUANTIDADE</h3><p>Número de casos por base. Vermelho = mais casos. Clique numa base para ver o detalhe.</p><table class="xl" id="t1"></table></div>
    <div class="card"><h3>BASE × VALOR EM ABERTO</h3><p>Soma do valor das PNR por base. Vermelho = maior valor. Clique numa base para ver o detalhe.</p><table class="xl" id="t2"></table></div>
@@ -395,6 +407,7 @@ function render() {
   ${dateChartCard("c3", "Quantidade por data", "Casos por data do caso (considera o status e o tipo escolhidos, todas as datas).")}
   ${dateChartCard("c4", "Valor por data", "Valor em aberto por data do caso.")}`;
   $("#msgPkg").onclick = e => copyMessage(messagePackageText(list), e.currentTarget);
+  $("#msgPkgPrint").onclick = e => copyPrintOnly(e.currentTarget, P);
   $("#ofDesc").onclick = () => { ofDesconto = !ofDesconto; ofSemana = ""; render(); };
   $("#ofDefault").onclick = () => { ofPadrao = true; ofStatus = cur; ofTipo = tipo; ofRegional = regional; render(); };
   $("#ofStPenalty").onclick = () => { ofPadrao = false; ofStatus = ST[0]; render(); };
@@ -418,6 +431,7 @@ function render() {
     input.value = ""; input.click();
   };
   $("#msgDrv").onclick = e => copyMessage(messageDriversText(), e.currentTarget);
+  $("#msgDrvPrint").onclick = e => copyPrintOnly(e.currentTarget, P.querySelector(".ofens"));
   $("#ofCopy").onclick = () => shot(true, P.querySelector(".ofens"), "Ofensores_por_motorista.png");
   $("#ofPrintToggle").onclick = () => { printDrivers = !printDrivers; render(); };
   P.querySelectorAll("[data-of-base]").forEach(b => b.onclick = () => { const o = ofensores[b.dataset.ofBaseIndex]; openDetail(o.base); });
@@ -512,7 +526,7 @@ function ofensoresCard(list) {
   const ofFilter = `<button type="button" id="ofDefault" class="of-default${ofPadrao ? " on" : ""}">PADRÃO</button><div class="of-filter-group"><div class="of-filter-label">STATUS</div><button type="button" id="ofStPenalty" class="${ofStatus === ST[0] ? "on" : ""}">Com penalidade</button><button type="button" id="ofStProof" class="${ofStatus === ST[1] ? "on" : ""}">Aguardando comprovante</button></div><div class="of-filter-group"><div class="of-filter-label">TIPO</div><button type="button" id="ofTpAll" class="${ofTipo === "TODOS" ? "on" : ""}">${ofSoSVC ? "SVC" : "XPT + SVC"}</button><button type="button" id="ofTpXpt" class="${ofTipo === "XPT" ? "on" : ""}">XPT</button><button type="button" id="ofTpSvc" class="${ofTipo === "SVC" ? "on" : ""}"${ofSoSVC ? " style=\"display:none\"" : ""}>SVC</button></div><label class="of-regional">REGIONAL<select id="ofRegional"><option value="TODAS">Todas</option>${Object.keys(regionBases).map(r => `<option value="${r}"${ofRegional === r ? " selected" : ""}>${r}</option>`).join("")}</select></label>`;
   const atrasoHead = !ofDesconto ? "<th>ATRASO</th>" : "";
   const atrasoCell = o => !ofDesconto ? `<td><span class="atraso-pill ${atrasoClasse(maxAtraso(o))}">${maxAtraso(o)} ${maxAtraso(o) === 1 ? "dia" : "dias"}</span></td>` : "";
-  return `<div class="card ofens"><div class="chart-head"><h3>OFENSORES POR MOTORISTAS</h3><div class="ofens-actions">${ofFilter}<button type="button" id="ofDesc" class="${ofDesconto ? "on" : ""}" aria-pressed="${ofDesconto}">Foram para desconto</button>${ofDesconto ? `<button type="button" id="ofDriverAdd" title="Adicionar ou trocar a planilha Report Drive">＋ Report Drive</button><span id="ofDriverStatus" class="of-driver-status" aria-live="polite"></span>` : ""}${desc ? `<select id="ofSem" aria-label="Semana">${desc.semanas.map(w => `<option value="${w}"${w === ofSemana ? " selected" : ""}>Semana ${semanaTexto(w)}</option>`).join("")}</select>` : ""}<select id="ofTop" aria-label="Quantos ofensores mostrar">${opts}</select><button type="button" id="ofPrintToggle" class="of-print-toggle${printDrivers ? " on" : ""}">${printBubble(printDrivers)}</button>${messageButton("msgDrv", "Copiar mensagem dos motoristas ofensores")}<button type="button" id="ofCopy" title="Copiar print" aria-label="Copiar print"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div></div><p class="of-print-context"><span class="${ofStatusClass}">${ofStatusPrint}</span> · <span class="of-context-type">${ofTipoPrint}</span> · <span class="of-context-regional">${ofRegionalPrint}</span></p> ` +
+  return `<div class="card ofens"><div class="chart-head"><h3>OFENSORES POR MOTORISTAS</h3><div class="ofens-actions">${ofFilter}<button type="button" id="ofDesc" class="${ofDesconto ? "on" : ""}" aria-pressed="${ofDesconto}">Foram para desconto</button>${ofDesconto ? `<button type="button" id="ofDriverAdd" title="Adicionar ou trocar a planilha Report Drive">＋ Report Drive</button><span id="ofDriverStatus" class="of-driver-status" aria-live="polite"></span>` : ""}${desc ? `<select id="ofSem" aria-label="Semana">${desc.semanas.map(w => `<option value="${w}"${w === ofSemana ? " selected" : ""}>Semana ${semanaTexto(w)}</option>`).join("")}</select>` : ""}<select id="ofTop" aria-label="Quantos ofensores mostrar">${opts}</select><button type="button" id="ofPrintToggle" class="of-print-toggle${printDrivers ? " on" : ""}">${printBubble(printDrivers)}</button>${messageCameraButton("msgDrvPrint", "Copiar print dos motoristas ofensores")}${messageButton("msgDrv", "Copiar mensagem dos motoristas ofensores")}<button type="button" id="ofCopy" title="Copiar print" aria-label="Copiar print"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div></div><p class="of-print-context"><span class="${ofStatusClass}">${ofStatusPrint}</span> · <span class="of-context-type">${ofTipoPrint}</span> · <span class="of-context-regional">${ofRegionalPrint}</span></p> ` +
     (ofensores.length ? `<div class="ofens-wrap"><table class="xl ofens-list"><tr><th>BASE</th><th>MOTORISTA</th><th>QTD</th><th>VALOR</th>${atrasoHead}</tr>` +
       ofensores.map((o, i) => `<tr><td><button type="button" class="of-base-link" data-of-base data-of-base-index="${i}">${drvBases(o)}</button></td><td><button type="button" data-drv="${i}">${escH(o.nome)}</button></td><td class=q>${o.items.length}</td><td class=v>${brl(o.v)}</td>${atrasoCell(o)}</tr>`).join("") + `</table></div>` : `<div class="msg">${vazio}</div>`) + `</div>`;
 }
