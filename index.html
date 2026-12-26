@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análise PNR</title>
-<link rel="stylesheet" href="style.css?v=20261224f">
+<link rel="stylesheet" href="style.css?v=20261226w">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -16,7 +16,7 @@
 <div class="drops">
 <label class="drop" id="d1"><b>1 · LOGISTICS_PNR (.csv / .xlsx)</b><span id="s1">clique ou arraste aqui</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f1"><small class="upload-help"><b>Como baixar:</b> acesse <a href="https://envios.adminml.com/logistics/case-center/cases" target="_blank" rel="noopener">BANDEJA LOGISTIC</a>, selecione <b>PNR</b> e clique em <b>BAIXAR LISTA</b>. Depois envie o arquivo baixado aqui.</small></label>
 <label class="drop" id="d2"><b>2 · SRM BSC Delivery Success (.csv / .xlsx)</b><span id="s2">clique ou arraste aqui</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f2"></label>
-<label class="drop" id="d3"><b>3 · Motoristas / Bandejas (.csv / .xlsx)</b><span id="s3">opcional · clique ou arraste aqui</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f3"><small class="upload-help"><b>Como baixar:</b> acesse <a href="https://envios.adminml.com/carriers/reports" target="_blank" rel="noopener">REPORT DRIVE</a> e, na opção <b>Geral</b>, selecione a data. O melhor é começar no mesmo dia de hoje no mês passado e terminar hoje (ex.: se hoje é 24/12, selecione de 24/11 a 24/12). Depois selecione <b>LAST MILE</b> e clique em <b>BAIXAR CSV</b>.</small></label>
+<label class="drop" id="d3"><b>3 · Report Carrier / Drivers (.csv / .xlsx)</b><span id="s3">opcional · reconhece o nome pelo ID do transportador</span><input type="file" accept=".csv,.xlsx,.xls" hidden id="f3"><small class="upload-help"><b>Como baixar:</b> acesse <a href="https://envios.adminml.com/carriers/reports" target="_blank" rel="noopener">REPORT DRIVE</a> e envie o arquivo que contém <b>ID do transportador</b> e <b>Nome do transportador</b>.</small></label>
 </div>
 <div id="info" class="msg"></div>
 
@@ -30,7 +30,7 @@
 <div><small>Buscar PNR, rota/bandeja ou motorista</small><input id="pQ" type="search" placeholder="ID da PNR, ID da rota ou motorista…" title="Ao buscar, a data selecionada é ignorada."></div>
 <span class="sp"></span>
 <div class="period-control"><small>Período dos gráficos</small><div id="pPeriod" class="seg"><button type="button" data-period="data" class="on">DATA</button><button type="button" data-period="quinzena">QUINZENA</button><button type="button" data-period="mes">MÊS</button></div><div id="pSub" class="period-sub" hidden><div id="pQz" class="seg" hidden><button type="button" data-qz="1" title="Dias 1 a 15">1ª QUINZENA (1 a 15)</button><button type="button" data-qz="2" title="Dias 16 a 31">2ª QUINZENA (16 a 31)</button><button type="button" data-qz="AMBAS">AMBAS</button></div><select id="pMonth" title="Escolher o mês" hidden></select></div></div>
-<button id="pPresentation" type="button" class="presentation-btn">APRESENTAÇÃO</button><button id="pnrDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="bShot">📷 Baixar print</button><button id="bCopy">📋 Copiar print</button>
+<button id="pPresentation" type="button" class="presentation-btn">APRESENTAÇÃO REUNIÃO</button><button id="pnrDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="bShot">📷 Baixar print</button><button id="bCopy">📋 Copiar print</button>
 </div>
 <div id="panel"></div>
 </div>
@@ -108,7 +108,7 @@ Consta uma informação em nosso sistema que não recebeu.
   <div class="forms-alert-actions"><button id="formsAlertRefresh" type="button" class="pri">↻ Atualizar</button><button id="formsAlertNotify" type="button">🔔 Ativar aviso do navegador</button><button id="formsAlertRead" type="button">Marcar como lidos</button></div>
 </section>
 </div>
-<div id="modal" hidden><div class="mbox"><div class="mbar"><button id="mDateToggle" type="button" title="Clique para mostrar as datas na foto baixada ou copiada">📅 Mostrar datas na foto</button><button id="mShot">📷 Baixar print</button><button id="mCopy">📋 Copiar print</button><button id="mClose">Fechar ✕</button></div><div id="dpanel"></div></div></div>
+<div id="modal" hidden><div class="mbox"><div class="mbar"><button id="mCopy" type="button" title="Copiar print" aria-label="Copiar print"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="mClose">Fechar ✕</button></div><div id="dpanel"></div></div></div>
 <div id="dl" class="ov" hidden><div class="dbox">
 <h2>⬇ Baixar Forms</h2>
 <p class="mu">Baixa as respostas cujo carimbo de data/hora está no período selecionado <b>e também as de outros dias que você alterou aqui dentro desse período</b>. O <b>.xlsx</b> sai com o <b>Carimbo de data/hora</b> completo (<b>DD/MM/AAAA HH:MM:SS</b>). Já o botão <b>Copiar</b> começa no <b>VALIDADOR</b>, sem o carimbo: ao colar, clique na célula <b>VALIDADOR</b> da primeira linha vazia.</p>
@@ -119,7 +119,7 @@ Consta uma informação em nosso sistema que não recebeu.
 <div id="dlInfo" class="msg"></div>
 <div class="frow"><button id="dlXlsx" class="pri">⬇ Baixar .xlsx com carimbo completo</button><button id="dlCopy">⧉ Copiar a partir do Validador</button><button id="dlClose">Fechar ✕</button></div>
 </div></div>
-<script src="script.js?v=20261224a"></script>
+<script src="script.js?v=20261226w"></script>
 <script src="forms.js?v=20261224f"></script>
 <script src="recebimento.js?v=20261224c"></script>
 </body></html>

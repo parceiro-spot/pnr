@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const ST = ["Com penalidade", "Aguardando comprovante"];
-let regTodas = [], pnr = null, bsc = null, driverRows = null, rows = [], total = 0, statusAll = {};
+let regTodas = [], pnr = null, bsc = null, driverRows = null, discountDriverRows = null, rows = [], descontoRows = [], total = 0, statusAll = {};
 let cur = ST[0], tipo = "TODOS", data = "TUDO", regional = "TODAS", pnrQuery = "", pnrPeriod = "data", pnrMonth = "", pnrQ = "AMBAS", presentation = false, charts = [];
 let showDatesInExport = false, exporting = false;
 // "Ocultar data" nos gráficos por data: ativado (padrão) = o gráfico NÃO sai no print e fica meio transparente na tela.
@@ -108,11 +108,28 @@ function bscKeep() {
 function driverKeep() {
   let K = null;
   return r => {
-    // O report_carrier do Mercado Livre usa "Nome do transportador";
-    // outros relatórios usam "Nome do motorista". Aceitamos os dois.
-    K ??= {bandeja: findKey(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]), motorista: findKey(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"])};
-    return {bandeja: K.bandeja ? r[K.bandeja] : "", motorista: K.motorista ? r[K.motorista] : ""};
+    // O report_carrier usa "Id da rota", "ID do transportador" e
+    // "Nome do transportador". O ID é preservado para cruzar diretamente
+    // com "ID DO MOTORISTA" da planilha LOGISTICS_PNR.
+    K ??= {bandeja: findKey(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]), motorista: findKey(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]), motoristaId: findKey(r, ["ID DO MOTORISTA", "ID DO TRANSPORTADOR", "ID TRANSPORTADOR", "TRANSPORTADOR ID", "DRIVER ID"])};
+    const motoristaId = K.motoristaId ? r[K.motoristaId] : "";
+    const dataKey = findKey(r, ["DATA", "DATA DA ROTA", "DATA DO CASO"]);
+    return {bandeja: K.bandeja ? r[K.bandeja] : "", motorista: K.motorista ? r[K.motorista] : "", motoristaId, id: motoristaId, data: dataKey ? r[dataKey] : ""};
   };
+}
+function driverMaps(list) {
+  const byRoute = new Map(), byId = new Map(), byRouteDate = new Map(), byIdDate = new Map();
+  for (const r of (list || [])) {
+    const rota = routeKey(r.bandeja || field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]));
+    const nome = String(r.motorista || field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]) || "").trim();
+    const id = routeKey(r.motoristaId || r.id || field(r, ["ID DO MOTORISTA", "ID DO TRANSPORTADOR", "ID TRANSPORTADOR", "TRANSPORTADOR ID", "DRIVER ID"]));
+    const dia = String(r.data || field(r, ["DATA", "DATA DA ROTA", "DATA DO CASO"]) || "").slice(0, 10);
+    if (rota && nome && !byRoute.has(rota)) byRoute.set(rota, nome);
+    if (id && nome && !byId.has(id)) byId.set(id, nome);
+    if (dia && rota && nome && !byRouteDate.has(rota + "|" + dia)) byRouteDate.set(rota + "|" + dia, nome);
+    if (dia && id && nome && !byIdDate.has(id + "|" + dia)) byIdDate.set(id + "|" + dia, nome);
+  }
+  return {byRoute, byId, byRouteDate, byIdDate};
 }
 function load(file, st, cb, box, keep) {
   $(st).textContent = "lendo " + file.name + "… 0%";
@@ -167,13 +184,8 @@ function build() {
       svc: field(r, ["SVC"])
     });
   }
-  const motoristas = new Map();
-  for (const r of (driverRows || [])) {
-    const k = routeKey(field(r, ["ID DA BANDEJA", "BANDEJA", "ID DA ROTA", "IDROTA", "ROTA"]));
-    const nome = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]);
-    if (k && nome && !motoristas.has(k)) motoristas.set(k, nome);
-  }
-  rows = []; statusAll = {}; total = pnr.length; regTodas = [];
+  const globalDrivers = driverMaps(driverRows), discountDrivers = driverMaps(discountDriverRows);
+  rows = []; descontoRows = []; statusAll = {}; total = pnr.length; regTodas = [];
   let brnFora = 0;
   for (const r of pnr) {
     const st = field(r, ["STATUS"]);
@@ -186,17 +198,28 @@ function build() {
     //  - senão                               -> base XPT da BSC
     const nulo = v => ["", "NULL"].includes((v || "").toString().trim().toUpperCase());
     const base = (!hit || nulo(svc)) ? orig.trim() : (nulo(x) ? svc.trim() : x.trim());
+    // A bandeja LOGISTICS_PNR traz o ID DO MOTORISTA, mesmo quando o nome não veio
+    // no arquivo. Para o botão de desconto, esse ID é um identificador válido.
+    const motoristaId = field(r, ["ID DO MOTORISTA", "ID MOTORISTA", "DRIVER ID"]);
+    const dataCaso = field(r, ["DATA DO CASO"]).slice(0, 10), idKey = routeKey(motoristaId), rotaKeyAtual = routeKey(rota), nomeDireto = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]);
+    const motoristaGlobal = nomeDireto || globalDrivers.byIdDate.get(idKey + "|" + dataCaso) || globalDrivers.byRouteDate.get(rotaKeyAtual + "|" + dataCaso) || globalDrivers.byId.get(idKey) || globalDrivers.byRoute.get(rotaKeyAtual) || motoristaId;
+    const motoristaDesconto = nomeDireto || discountDrivers.byIdDate.get(idKey + "|" + dataCaso) || discountDrivers.byRouteDate.get(rotaKeyAtual + "|" + dataCaso) || discountDrivers.byId.get(idKey) || discountDrivers.byRoute.get(rotaKeyAtual) || motoristaGlobal;
+    const ok = !!hit;
+    const desconto = /ENVIAD(?:O|OS)?\s+PARA\s+FATURAMENTO/i.test(st.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+    const descontoRow = {
+      data: field(r, ["DATA DO CASO"]).slice(0, 10), status: st, id: field(r, ["ID DE ENVIO"]),
+      valor: money(field(r, ["VALOR DA COMPRA"])), base, regional: regionForBase(base), orig, rota, motorista: motoristaDesconto, ok, xpt: x, svc
+    };
+    if (desconto && !/^BRN/i.test(base)) descontoRows.push(descontoRow);
     regTodas.push(regionForBase(base));
     if (!ST.includes(st)) continue;
-    const motorista = field(r, ["NOME DO MOTORISTA", "NOME DO TRANSPORTADOR", "MOTORISTA", "TRANSPORTADOR", "DRIVER"]) || motoristas.get(routeKey(rota)) || "";
-    const ok = !!hit;
     // Na aba Análise da planilha as bases BRN ficam desmarcadas no filtro: esses casos não entram em nada.
     if (/^BRN/i.test(base)) { brnFora++; continue; }
     const reg = regionForBase(base);
     rows.push({
       data: field(r, ["DATA DO CASO"]).slice(0, 10), status: st, id: field(r, ["ID DE ENVIO"]),
       valor: money(field(r, ["VALOR DA COMPRA"])),
-      base, regional: reg, orig, rota, motorista, ok, xpt: x, svc
+      base, regional: reg, orig, rota, motorista: motoristaGlobal, ok, xpt: x, svc
     });
   }
   const regs = Object.keys(regionBases);
@@ -204,20 +227,20 @@ function build() {
   $("#fRegional").innerHTML = '<option value="TODAS">Todas as regionais</option>' + regs.map(r => `<option value="${r}">${r}</option>`).join("");
   regional = regs.includes(oldReg) ? oldReg : "TODAS";
   $("#fRegional").value = regional;
-  $("#fRegional").onchange = e => { regional = e.target.value; render(); };
+  $("#fRegional").onchange = e => { regional = e.target.value; ofPadrao = true; render(); };
   const dts = [...new Set(rows.map(r => r.data))].sort().reverse();
   $("#fData").innerHTML = '<option value="TUDO">(Tudo)</option>' + dts.map(d => `<option value="${d}">${ddmm(d)}</option>`).join("");
-  $("#fData").onchange = e => { data = e.target.value; render(); };
+  $("#fData").onchange = e => { data = e.target.value; ofPadrao = true; render(); };
   $("#pQ").value = pnrQuery;
-  $("#pQ").oninput = e => { pnrQuery = e.target.value; render(); };
-  $("#pPeriod").querySelectorAll("button[data-period]").forEach(b => { b.onclick = () => { pnrPeriod = b.dataset.period; syncPeriodUI(); render(); }; });
-  $("#pQz").querySelectorAll("button").forEach(b => { b.onclick = () => { pnrQ = b.dataset.qz; syncPeriodUI(); render(); }; });
-  $("#pMonth").onchange = e => { pnrMonth = e.target.value; render(); };
+  $("#pQ").oninput = e => { pnrQuery = e.target.value; ofPadrao = true; render(); };
+  $("#pPeriod").querySelectorAll("button[data-period]").forEach(b => { b.onclick = () => { pnrPeriod = b.dataset.period; ofPadrao = true; syncPeriodUI(); render(); }; });
+  $("#pQz").querySelectorAll("button").forEach(b => { b.onclick = () => { pnrQ = b.dataset.qz; ofPadrao = true; syncPeriodUI(); render(); }; });
+  $("#pMonth").onchange = e => { pnrMonth = e.target.value; ofPadrao = true; render(); };
   syncPeriodUI();
   $("#pPresentation").onclick = togglePresentation;
   $("#fStatus").innerHTML = ""; $("#fTipo").innerHTML = "";
-  ST.forEach(s => seg("#fStatus", s, () => cur === s, () => cur = s));
-  [["TODOS", "Todas (XPT + SVC)"], ["XPT", "XPT"], ["SVC", "SVC"]].forEach(([k, t]) => seg("#fTipo", t, () => tipo === k, () => tipo = k));
+  ST.forEach(s => seg("#fStatus", s, () => cur === s, () => { cur = s; ofPadrao = true; }));
+  [["TODOS", "Todas (XPT + SVC)"], ["XPT", "XPT"], ["SVC", "SVC"]].forEach(([k, t]) => seg("#fTipo", t, () => tipo === k, () => { tipo = k; ofPadrao = true; }));
   $("#bShot").onclick = () => shot(false); $("#bCopy").onclick = () => shot(true); 
   $("#app").hidden = false;
   render();
@@ -309,8 +332,40 @@ function togglePresentation() {
   presentation = !presentation;
   document.body.classList.toggle("presentation-mode", presentation);
   const b = $("#pPresentation");
-  if (b) { b.textContent = presentation ? "SAIR DA APRESENTAÇÃO" : "APRESENTAÇÃO"; b.setAttribute("aria-pressed", String(presentation)); }
+  if (b) { b.textContent = presentation ? "SAIR DA APRESENTAÇÃO REUNIÃO" : "APRESENTAÇÃO REUNIÃO"; b.setAttribute("aria-pressed", String(presentation)); }
   if (presentation) { $("#modal").hidden = true; window.scrollTo({top: 0, behavior: "smooth"}); }
+}
+const messageIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-4.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01"/></svg>`;
+const messageButton = (id, title) => `<button type="button" class="message-action" id="${id}" title="${title}" aria-label="${title}">${messageIcon()}</button>`;
+const brlMsg = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL"});
+const msgStatusLabel = s => s === "Com penalidade" ? "COM PENALIDADE" : "AGUARDANDO COMPROVANTE";
+function messagePackageText(list) {
+  const status = msgStatusLabel(cur), tipoMsg = tipo === "TODOS" ? "XPT + SVC" : tipo, totalValue = list.reduce((t, r) => t + r.valor, 0);
+  const statusHeader = cur === "Com penalidade" ? "🚨 COM PENALIDADE" : "⏳ AGUARDANDO COMPROVANTE";
+  const intro = cur === "Com penalidade" ? "casos com penalidade" : "pendências";
+  const introSentence = cur === "Com penalidade" ? "Time, segue a atualização dos casos com penalidade e valores em aberto por base:" : "Time, segue a atualização das pendências e valores em aberto por base:";
+  const byBase = agg(list), keys = Object.keys(byBase), byValue = [...keys].sort((a, b) => byBase[b].v - byBase[a].v), byQty = [...keys].sort((a, b) => byBase[b].q - byBase[a].q || byBase[b].v - byBase[a].v);
+  const lineValue = (b, i) => `${i + 1}. ${b}: ${brlMsg(byBase[b].v)} — ${byBase[b].q} ${byBase[b].q === 1 ? "caso" : "casos"}`;
+  const lineQty = (b, i) => `${i + 1}. ${b}: ${byBase[b].q} ${byBase[b].q === 1 ? "caso" : "casos"} — ${brlMsg(byBase[b].v)}`;
+  const share = v => totalValue ? (v / totalValue * 100).toLocaleString("pt-BR", {maximumFractionDigits: 1}) : "0";
+  const top3 = byValue.slice(0, 3), top3Value = top3.reduce((t, b) => t + byBase[b].v, 0);
+  const priority = byValue.length ? `Foco na reversão de ${byValue.slice(0, 3).join(", ")} pelo impacto financeiro, mantendo a cobrança de ${byQty.slice(0, 3).join(", ")} pelo volume de pendências.` : "Sem bases para priorização neste filtro.";
+  return `${statusHeader} — ${tipoMsg} ${cur === "Com penalidade" ? "🚨" : "⏳"}\n\n📊 ANÁLISE PNR | ${new Date().toLocaleDateString("pt-BR")} — ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}\n\n${introSentence}\n\n📊 VISÃO GERAL\n\n- Total: ${list.length} ${list.length === 1 ? "caso" : "casos"}\n- Valor em aberto: ${brlMsg(totalValue)}\n\n🔥 MAIORES IMPACTOS — VALORES EM ABERTO\n\n${byValue.slice(0, 10).map(lineValue).join("\n") || "Nenhum registro."}\n\n⚡ PONTOS DE ATENÇÃO — QUANTIDADE DE CASOS\n\n${byQty.slice(0, 10).map(lineQty).join("\n") || "Nenhum registro."}\n\n📌 OBSERVAÇÕES\n\n${byValue.length ? `- ${byValue[0]} lidera em valor, concentrando ${share(byBase[byValue[0]].v)}% do total.\n- As três bases de maior valor (${top3.join(", ")}) somam ${brlMsg(top3Value)}, aproximadamente ${share(top3Value)}% do total em aberto.\n\n` : ""}🎯 PRIORIDADE: ${priority}`;
+}
+function messageDriversText() {
+  const tipoMsg = tipo === "TODOS" ? "XPT + SVC" : tipo, title = ofDesconto ? "com risco de faturamento" : "com maior quantidade de casos";
+  const risco = o => { const dias = maxAtraso(o); const nivel = dias >= 6 ? "RISCO" : dias >= 3 ? "MODERADO" : dias >= 1 ? "LEVE" : "SEM ATRASO"; const emoji = dias >= 6 ? "🔴" : dias >= 3 ? "🟡" : dias >= 1 ? "🟢" : "⚪"; return {texto: `${nivel} — ${dias} ${dias === 1 ? "dia" : "dias"}`, emoji}; };
+  const details = ofensores.map(o => { const riscoAtual = risco(o); return `${riscoAtual.emoji} BASE: ${[...new Set(o.items.map(r => r.base))].join(", ")}
+MOTORISTA: ${o.nome}
+QTD: ${o.items.length} ${o.items.length === 1 ? "pacote" : "pacotes"}
+VALOR: ${brlMsg(o.v)}
+RISCO: ${riscoAtual.texto}`; }).join("\n\n");
+  return `⚡ PONTOS DE ATENÇÃO — MOTORISTAS OFENSORES\n\n📊 ANÁLISE PNR | ${tipoMsg}\n\nSegue os motoristas ${title} com quantidade e valor elevados que precisam de atenção redobrada:\n\n${details || "Nenhum motorista ofensor encontrado no filtro atual."}\n\n📌 Total de motoristas listados: ${ofensores.length}`;
+}
+async function copyMessage(text, button) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  if (button) { const label = button.getAttribute("aria-label") || "Copiar mensagem"; button.classList.add("copied"); button.title = "Mensagem copiada"; setTimeout(() => { button.classList.remove("copied"); button.title = label; }, 1400); }
 }
 function render() {
   charts.forEach(c => c.destroy()); charts = [];
@@ -318,6 +373,7 @@ function render() {
   // Regional que só tem SVC (ex.: São Paulo): sem botão XPT e sem a frase de resumo
   const soSVC = regional !== "TODAS" && !rows.some(r => regionForBase(r.base) === regional && isXPT(r.base));
   if (soSVC && tipo === "XPT") tipo = "TODOS";
+  if (ofPadrao) { ofStatus = cur; ofTipo = tipo; ofRegional = regional; }
   document.querySelectorAll("#fTipo button").forEach(b => { b.classList.toggle("on", b._on()); if (b.textContent === "XPT") b.style.display = soSVC ? "none" : ""; });
   const byTipo = r => r.status === cur && matchesRegional(r) &&
     (tipo === "TODOS" || (tipo === "XPT" ? rowHasXPT(r) : rowHasSVC(r)));
@@ -327,13 +383,41 @@ function render() {
   const list = rows.filter(r => byTipo(r) && matchesSearch(r) && (search || selPeriod(r))).map(r => ({...r, base: displayBase(r)}));
   const tot = list.reduce((t, r) => t + r.valor, 0);
   const P = $("#panel");
-  P.innerHTML = `<h2 class="ttl">${cur}</h2>${soSVC ? "" : `<p class="resumo-linha">${tipo === "TODOS" ? "XPT + SVC" : tipo} - <span class="resumo-data">${dataText().replace("Data:", "Data")} - </span>${list.length} ${list.length === 1 ? "caso" : "casos"} - ${brl(tot)} em aberto</p>`}
+  P.innerHTML = `<div class="pnr-title-row"><h2 class="ttl">${cur}</h2>${messageButton("msgPkg", "Copiar mensagem dos pacotes")}</div>${soSVC ? "" : `<p class="resumo-linha">${tipo === "TODOS" ? "XPT + SVC" : tipo} - <span class="resumo-data">${dataText().replace("Data:", "Data")} - </span>${list.length} ${list.length === 1 ? "caso" : "casos"} - ${brl(tot)} em aberto</p>`}
   <div class="tabs">
    <div class="card"><h3>BASES × QUANTIDADE</h3><p>Número de casos por base. Vermelho = mais casos. Clique numa base para ver o detalhe.</p><table class="xl" id="t1"></table></div>
    <div class="card"><h3>BASE × VALOR EM ABERTO</h3><p>Soma do valor das PNR por base. Vermelho = maior valor. Clique numa base para ver o detalhe.</p><table class="xl" id="t2"></table></div>
   </div>
+  ${ofensoresCard(list)}
   ${dateChartCard("c3", "Quantidade por data", "Casos por data do caso (considera o status e o tipo escolhidos, todas as datas).")}
   ${dateChartCard("c4", "Valor por data", "Valor em aberto por data do caso.")}`;
+  $("#msgPkg").onclick = e => copyMessage(messagePackageText(list), e.currentTarget);
+  $("#ofDesc").onclick = () => { ofDesconto = !ofDesconto; ofSemana = ""; render(); };
+  $("#ofDefault").onclick = () => { ofPadrao = true; ofStatus = cur; ofTipo = tipo; ofRegional = regional; render(); };
+  $("#ofStPenalty").onclick = () => { ofPadrao = false; ofStatus = ST[0]; render(); };
+  $("#ofStProof").onclick = () => { ofPadrao = false; ofStatus = ST[1]; render(); };
+  $("#ofTpAll").onclick = () => { ofPadrao = false; ofTipo = "TODOS"; render(); };
+  $("#ofTpXpt").onclick = () => { ofPadrao = false; ofTipo = "XPT"; render(); };
+  $("#ofTpSvc").onclick = () => { ofPadrao = false; ofTipo = "SVC"; render(); };
+  $("#ofRegional").onchange = e => { ofPadrao = false; ofRegional = e.target.value; render(); };
+  if ($("#ofSem")) $("#ofSem").onchange = e => { ofSemana = e.target.value; render(); };
+  $("#ofTop").onchange = e => { ofensorTop = Number(e.target.value); render(); };
+  if ($("#ofDriverAdd")) $("#ofDriverAdd").onclick = () => {
+    let input = $("#ofDriverFile");
+    if (!input) {
+      input = document.createElement("input"); input.type = "file"; input.id = "ofDriverFile"; input.accept = ".csv,.xlsx,.xls"; input.hidden = true;
+      document.body.appendChild(input);
+      input.onchange = e => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        load(file, "#ofDriverStatus", (d, f) => { discountDriverRows = d; savePnrData("discount_driver_rows", d); savePnrData("discount_driver_name", f?.name || "Report Drive de desconto salvo"); build(); }, ".ofens", driverKeep());
+      };
+    }
+    input.value = ""; input.click();
+  };
+  $("#msgDrv").onclick = e => copyMessage(messageDriversText(), e.currentTarget);
+  $("#ofCopy").onclick = () => shot(true, P.querySelector(".ofens"), "Ofensores_por_motorista.png");
+  P.querySelectorAll("[data-of-base]").forEach(b => b.onclick = () => { const o = ofensores[b.dataset.ofBaseIndex]; openDetail(o.base); });
+  P.querySelectorAll("[data-drv]").forEach(b => b.onclick = () => openDriver(ofensores[b.dataset.drv]));
   P.querySelectorAll(".date-hide-btn").forEach(b => b.onclick = () => {
     const id = b.dataset.chart; hideDateChart[id] = !hideDateChart[id]; saveHideDateChart();
     b.classList.toggle("on", hideDateChart[id]); b.setAttribute("aria-pressed", String(hideDateChart[id]));
@@ -358,6 +442,97 @@ function render() {
   vbar("#c3", ds, ds.map(d => D[d].q), ds.map(d => dq(D[d].q)), ds.map(d => String(D[d].q)), labels);
   vbar("#c4", ds, ds.map(d => D[d].v), ds.map(d => dv(D[d].v)), ds.map(d => "R$ " + Math.round(D[d].v).toLocaleString("pt-BR")), labels);
 }
+// OFENSORES: motorista entra com 3 pacotes ou mais no filtro/período escolhido.
+const OFENSOR_MIN = 3;
+const escH = s => (s ?? "").toString().replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const atrasoDias = data => { if (!/^\d{4}-\d{2}-\d{2}/.test(data || "")) return 0; const hoje = new Date(), fim = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()), inicio = Date.UTC(Number(data.slice(0, 4)), Number(data.slice(5, 7)) - 1, Number(data.slice(8, 10))); return Math.max(0, Math.floor((fim - inicio) / 86400000)); };
+const atrasoClasse = dias => dias >= 6 ? "late-red" : dias >= 3 ? "late-yellow" : dias >= 1 ? "late-blue" : "late-zero";
+const maxAtraso = o => Math.max(0, ...o.items.map(r => atrasoDias(r.data)));
+let ofensores = [], drvChart = null;
+function getOfensores(list) {
+  const m = new Map();
+  for (const r of list) {
+    const nome = (r.motorista || "").trim().replace(/\s+/g, " ");
+    if (!nome) continue;
+    // Um motorista pode aparecer em mais de uma base ao longo do período.
+    // Não misture as bases: cada linha representa motorista + base.
+    const base = (r.base || "SEM BASE").trim().toUpperCase(), key = nome.toUpperCase() + "|" + base;
+    const o = m.get(key) || {nome, base, items: [], v: 0};
+    o.items.push(r); o.v += r.valor; m.set(key, o);
+  }
+  const out = [...m.values()].filter(o => o.items.length >= OFENSOR_MIN).sort((a, b) => b.items.length - a.items.length || b.v - a.v);
+  out.forEach(o => o.items.sort((a, b) => a.data.localeCompare(b.data) || b.valor - a.valor));
+  return out;
+}
+// Detalhe: uma linha por ID; se o mesmo ID aparece 2x, a QTD vira 2 e o valor soma.
+const pkgTable = items => {
+  const m = new Map();
+  for (const r of items) { const k = r.id ? r.data + "|" + r.id : r, o = m.get(k) || {data: r.data, id: r.id, q: 0, v: 0}; o.q++; o.v += r.valor; m.set(k, o); }
+  return `<table class="xl d ofens-pk"><tr><th>DATA</th><th>ID DA PNR</th><th>QTD</th><th>VALOR</th><th>ATRASO</th></tr>` +
+    [...m.values()].map(o => { const dias = atrasoDias(o.data); return `<tr><td>${o.data ? ddmm(o.data) : "—"}</td><td>${escH(o.id)}</td><td class=q>${o.q}</td><td class=v>${brl(o.v)}</td><td><span class="atraso-pill ${atrasoClasse(dias)}">${dias} ${dias === 1 ? "dia" : "dias"}</span></td></tr>`; }).join("") +
+    `<tr class=tot><td colspan=2>Total</td><td class=q>${items.length}</td><td class=v>${brl(items.reduce((t, r) => t + r.valor, 0))}</td><td>—</td></tr></table>`;
+};
+const drvBases = o => escH(o.base || [...new Set(o.items.map(r => r.base))][0] || "SEM BASE");
+const drvResumo = o => `${o.items.length} pacotes · ${brl(o.v)} · ${drvBases(o)}`;
+  let ofensorTop = 10, ofDesconto = false, ofSemana = "", ofPadrao = true, ofStatus = ST[0], ofTipo = "TODOS", ofRegional = "TODAS", ofContexto = {status: "", periodo: ""};
+// Semana de domingo a sábado, pela data do caso. O botão "Foram para desconto"
+// usa o status da própria bandeja: "Enviado(s) para faturamento".
+const semanaDe = d => { if (!/^\d{4}-\d{2}-\d{2}/.test(d || "")) return ""; const x = new Date(d.slice(0, 10) + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x.toISOString().slice(0, 10); };
+const semanaTexto = ini => { if (!ini) return "sem casos"; const fim = new Date(ini + "T12:00:00Z"); fim.setUTCDate(fim.getUTCDate() + 6); return `${ddmm(ini).slice(0, 5)} a ${ddmm(fim.toISOString().slice(0, 10)).slice(0, 5)}`; };
+function casosDesconto() {
+  const norm = s => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(), q = norm(pnrQuery.trim());
+  const base = descontoRows.filter(r => (ofRegional === "TODAS" || regionForBase(r.base) === ofRegional) && (ofTipo === "TODOS" || (ofTipo === "XPT" ? rowHasXPT(r) : rowHasSVC(r))) &&
+    (!q || norm([r.id, r.rota, r.motorista, r.base, r.orig].join(" ")).includes(q)));
+  const semanas = [...new Set(base.map(r => semanaDe(r.data)).filter(Boolean))].sort().reverse();
+  if (!semanas.includes(ofSemana)) ofSemana = semanas[0] || "";
+  return {semanas, casos: base.filter(r => ofSemana && semanaDe(r.data) === ofSemana)};
+}
+function ofensoresCard(list) {
+  const desc = ofDesconto ? casosDesconto() : null;
+  if (desc) list = desc.casos;
+  else {
+    const search = pnrQuery.trim(), norm = s => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    list = rows.filter(r => r.status === ofStatus && (ofRegional === "TODAS" || regionForBase(r.base) === ofRegional) && (ofTipo === "TODOS" || (ofTipo === "XPT" ? rowHasXPT(r) : rowHasSVC(r))) &&
+      (!search || norm([r.id, r.rota, r.motorista, r.base, r.orig].join(" ")).includes(norm(search))) && (search || selPeriod(r)));
+  }
+  ofContexto = desc ? {status: "Foram para desconto", periodo: "Semana " + semanaTexto(ofSemana)} : {status: ofStatus, periodo: dataText()};
+  const todos = getOfensores(list);
+  ofensores = todos.slice(0, ofensorTop);
+  const vazio = list.some(r => r.motorista) ? `Nenhum motorista com ${OFENSOR_MIN} pacotes ou mais nesse filtro.` : "Sem nome de motorista nesse filtro. Suba a base de motoristas.";
+  const opts = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(n => `<option value="${n}"${n === ofensorTop ? " selected" : ""}>Top ${n}</option>`).join("");
+  const ofFilter = `<button type="button" id="ofDefault" class="of-default${ofPadrao ? " on" : ""}">PADRÃO</button><div class="of-filter-group"><div class="of-filter-label">STATUS</div><button type="button" id="ofStPenalty" class="${ofStatus === ST[0] ? "on" : ""}">Com penalidade</button><button type="button" id="ofStProof" class="${ofStatus === ST[1] ? "on" : ""}">Aguardando comprovante</button></div><div class="of-filter-group"><div class="of-filter-label">TIPO</div><button type="button" id="ofTpAll" class="${ofTipo === "TODOS" ? "on" : ""}">XPT + SVC</button><button type="button" id="ofTpXpt" class="${ofTipo === "XPT" ? "on" : ""}">XPT</button><button type="button" id="ofTpSvc" class="${ofTipo === "SVC" ? "on" : ""}">SVC</button></div><label class="of-regional">REGIONAL<select id="ofRegional"><option value="TODAS">Todas</option>${Object.keys(regionBases).map(r => `<option value="${r}"${ofRegional === r ? " selected" : ""}>${r}</option>`).join("")}</select></label>`;
+  const atrasoHead = !ofDesconto ? "<th>ATRASO</th>" : "";
+  const atrasoCell = o => !ofDesconto ? `<td><span class="atraso-pill ${atrasoClasse(maxAtraso(o))}">${maxAtraso(o)} ${maxAtraso(o) === 1 ? "dia" : "dias"}</span></td>` : "";
+  return `<div class="card ofens"><div class="chart-head"><h3>OFENSORES POR MOTORISTAS</h3><div class="ofens-actions">${ofFilter}<button type="button" id="ofDesc" class="${ofDesconto ? "on" : ""}" aria-pressed="${ofDesconto}">Foram para desconto</button>${ofDesconto ? `<button type="button" id="ofDriverAdd" title="Adicionar ou trocar a planilha Report Drive">＋ Report Drive</button><span id="ofDriverStatus" class="of-driver-status" aria-live="polite"></span>` : ""}${desc ? `<select id="ofSem" aria-label="Semana">${desc.semanas.map(w => `<option value="${w}"${w === ofSemana ? " selected" : ""}>Semana ${semanaTexto(w)}</option>`).join("")}</select>` : ""}<select id="ofTop" aria-label="Quantos ofensores mostrar">${opts}</select>${messageButton("msgDrv", "Copiar mensagem dos motoristas ofensores")}<button type="button" id="ofCopy" title="Copiar print" aria-label="Copiar print"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div></div> ` +
+    (ofensores.length ? `<div class="ofens-wrap"><table class="xl ofens-list"><tr><th>BASE</th><th>MOTORISTA</th><th>QTD</th><th>VALOR</th>${atrasoHead}</tr>` +
+      ofensores.map((o, i) => `<tr><td><button type="button" class="of-base-link" data-of-base data-of-base-index="${i}">${drvBases(o)}</button></td><td><button type="button" data-drv="${i}">${escH(o.nome)}</button></td><td class=q>${o.items.length}</td><td class=v>${brl(o.v)}</td>${atrasoCell(o)}</tr>`).join("") + `</table></div>` : `<div class="msg">${vazio}</div>`) + `</div>`;
+}
+function openOffenderBase(base, items) {
+  const ordered = [...items].sort((a, b) => b.valor - a.valor || a.data.localeCompare(b.data));
+  const totalValue = ordered.reduce((t, r) => t + r.valor, 0);
+  const status = ofDesconto ? "Foram para desconto" : ofStatus;
+  const rowsHtml = ordered.map(r => `<tr><td class="date-field">${r.data ? ddmm(r.data) : "—"}</td><td>${escH(r.id)}</td><td>${escH(r.motorista || "—")}</td><td>${escH(r.rota || "—")}</td><td class=q>1</td><td class=v><div><span>R$</span><span>${num(r.valor)}</span></div></td></tr>`).join("");
+  $("#dpanel").innerHTML = `<h2 class="ttl">${escH(base)} · ${isXPT(base) ? "XPT" : "SVC"}</h2><p class="tsub date-context">Review da base · ${status} · ${ofContexto.periodo} · ordenado do maior valor para o menor</p><div class="card"><table class="xl d"><tr><th>DATA</th><th>ID DA PNR</th><th>MOTORISTA</th><th>ROTA/BANDEJA</th><th>QTD</th><th>VALOR</th></tr>${rowsHtml}<tr class=tot><td colspan=4>Total ${escH(base)}</td><td class=q>${ordered.length}</td><td class=v><div><span>R$</span><span>${num(totalValue)}</span></div></td></tr></table></div>`;
+  $("#modal").hidden = false; $("#modal").scrollTop = 0; curBase = base;
+}
+function openDriver(o) {
+  if (drvChart) drvChart.destroy();
+  $("#dpanel").innerHTML = `<h2 class="ttl">${escH(o.nome)} — ${drvBases(o)}</h2><p class="tsub">${ofContexto.status} · <span class="date-context">${ofContexto.periodo}</span> · ${drvResumo(o)}</p>
+  <div class="card"><h3>VALOR POR DATA</h3><p>A linha sobe e desce conforme o valor. Em cada ponto: o valor do dia.</p><div class="drv-cv"><canvas id="cDrv"></canvas></div></div>
+  <div class="card" style="margin-top:12px"><h3>REVIEW DOS PACOTES</h3>${pkgTable(o.items)}</div>`;
+  $("#modal").hidden = false; $("#modal").scrollTop = 0; curBase = o.nome.replace(/[^\p{L}\p{N}]+/gu, "_");
+  const D = {};
+  for (const r of o.items) { const d = D[periodKey(r.data)] ??= {v: 0}; d.v += r.valor; }
+  const ds = Object.keys(D).sort();
+  drvChart = new Chart($("#cDrv"), {
+    type: "line", plugins: [topLabel],
+    data: {labels: ds.map(periodLabel), datasets: [{data: ds.map(d => D[d].v), labels: ds.map(d => brl(D[d].v)),
+      borderColor: "#54ad25", backgroundColor: "#54ad2522", pointBackgroundColor: "#26763b", pointRadius: 5, borderWidth: 3, fill: true, tension: 0}]},
+    options: {maintainAspectRatio: false, animation: false, layout: {padding: {top: 28, left: 8, right: 8}},
+      plugins: {legend: {display: false}, tooltip: {enabled: false}},
+      scales: {y: {display: false, beginAtZero: true}, x: {offset: true, grid: {display: false}}}}
+  });
+}
 function openDetail(base) {
   const search = pnrQuery.trim();
   const searchNorm = s => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
@@ -375,7 +550,6 @@ function openDetail(base) {
 }
 let curBase = "";
 $("#mClose").onclick = () => $("#modal").hidden = true;
-$("#mShot").onclick = () => shot(false, $("#dpanel"), `PNR_detalhe_${curBase}.png`);
 $("#mCopy").onclick = () => shot(true, $("#dpanel"), `PNR_detalhe_${curBase}.png`);
 function syncDateToggle() {
   const text = showDatesInExport ? "✅ Datas visíveis na foto" : "📅 Mostrar datas na foto";
@@ -389,7 +563,7 @@ function toggleExportDates() {
   if (rows.length && !$("#app").hidden) render();
 }
 $("#pnrDateToggle").onclick = toggleExportDates;
-$("#mDateToggle").onclick = toggleExportDates;
+if ($("#mDateToggle")) $("#mDateToggle").onclick = toggleExportDates;
 syncDateToggle();
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
@@ -399,7 +573,7 @@ document.addEventListener("keydown", e => {
 });
 const canvas = (el = $("#panel")) => html2canvas(el, {backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2, onclone: doc => {
   doc.querySelectorAll(".date-chart.is-hidden").forEach(x => x.style.display = "none");
-  doc.querySelectorAll(".date-hide-btn").forEach(x => x.style.display = "none");
+  doc.querySelectorAll(".date-hide-btn,.ofens-actions").forEach(x => x.style.display = "none");
   if (!showDatesInExport) doc.querySelectorAll(".resumo-data").forEach(x => x.remove());
   if (!showDatesInExport) doc.querySelectorAll(".date-field,.date-context").forEach(x => {
     x.classList.add("date-obscured");
@@ -444,8 +618,8 @@ $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === 
 
 // Restaura automaticamente os arquivos da Análise PNR, como a Análise Forms.
 (async function restoreSavedPnr(){
-  const [savedPnr, savedBsc, savedDrivers, pnrName, bscName, driverName] = await Promise.all([
-    getPnrData("pnr_rows"), getPnrData("bsc_rows"), getPnrData("driver_rows"), getPnrData("pnr_name"), getPnrData("bsc_name"), getPnrData("driver_name")
+  const [savedPnr, savedBsc, savedDrivers, savedDiscountDrivers, pnrName, bscName, driverName] = await Promise.all([
+    getPnrData("pnr_rows"), getPnrData("bsc_rows"), getPnrData("driver_rows"), getPnrData("discount_driver_rows"), getPnrData("pnr_name"), getPnrData("bsc_name"), getPnrData("driver_name")
   ]);
   if (Array.isArray(savedPnr) && savedPnr.length) {
     pnr = savedPnr; $("#s1").textContent = `${pnrName || "LOGISTICS_PNR salvo"} · ${pnr.length.toLocaleString("pt-BR")} linhas salvas`; $("#d1").classList.add("ok");
@@ -454,7 +628,15 @@ $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === 
     bsc = savedBsc; $("#s2").textContent = `${bscName || "SRM BSC salvo"} · ${bsc.length.toLocaleString("pt-BR")} linhas salvas`; $("#d2").classList.add("ok");
   }
   if (Array.isArray(savedDrivers) && savedDrivers.length) {
-    driverRows = savedDrivers; $("#s3").textContent = `${driverName || "Motoristas salvo"} · ${driverRows.length.toLocaleString("pt-BR")} linhas salvas`; $("#d3").classList.add("ok");
+    const temIdTransportador = savedDrivers.some(r => r && (r.motoristaId || r.id));
+    if (temIdTransportador) {
+      driverRows = savedDrivers; $("#s3").textContent = `${driverName || "Report Carrier salvo"} · ${driverRows.length.toLocaleString("pt-BR")} linhas salvas · reconhecimento por ID`;
+      $("#d3").classList.add("ok");
+    } else {
+      $("#s3").textContent = "Report Carrier antigo salvo · reenvie a planilha para reconhecer por ID";
+      $("#d3").classList.remove("ok");
+    }
   }
+  if (Array.isArray(savedDiscountDrivers) && savedDiscountDrivers.length) discountDriverRows = savedDiscountDrivers;
   if (pnr && bsc) setTimeout(build, 30);
 })();

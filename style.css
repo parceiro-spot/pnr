@@ -584,3 +584,24 @@ body.presentation-mode #bCopy::before{content:"";display:block;width:19px;height
 
 /* título da mensagem aparece inteiro */
 button.msgchip{max-width:100%;white-space:normal;text-align:left}
+
+/* Ofensores por motorista */
+.ofens{margin-top:12px}
+.ofens-actions{display:flex;gap:8px;flex-wrap:wrap}
+.of-driver-status{font-size:11px;color:var(--mu);align-self:center;max-width:220px}
+.of-filter-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.of-filter-label{font-size:10px;font-weight:800;color:var(--mu);letter-spacing:.05em;margin-right:2px}.of-filter-group button{padding:6px 9px;font-size:11px}.of-filter-group button.on{background:var(--ac);border-color:var(--ac);color:#fff}.of-regional{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:var(--mu);letter-spacing:.05em}.of-regional select{padding:6px 8px;font-size:11px;font-weight:600;color:var(--tx)}
+.of-default{padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:.04em}.of-default.on{background:var(--spot-dark);border-color:var(--spot-dark);color:#fff}
+.ofens-wrap{overflow-x:auto}.ofens table,#dpanel table{width:100%}
+.ofens-list button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;box-shadow:none}
+.drv-cv{position:relative;height:300px}
+.ofens-list th,.ofens-list td,#dpanel .ofens-pk th,#dpanel .ofens-pk td{text-align:center}
+.ofens-list button{text-align:center}
+.ofens-list .of-base-link{font-weight:800}
+.atraso-pill{display:inline-block;min-width:58px;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}.atraso-pill.late-blue{background:#dbeafe;color:#1558a6}.atraso-pill.late-yellow{background:#fff0b8;color:#856404}.atraso-pill.late-red{background:#ffd9d4;color:#a32118}.atraso-pill.late-zero{background:#e8ecea;color:#68736f}
+#ofCopy{display:inline-flex;align-items:center;justify-content:center}
+.pnr-title-row{display:flex;align-items:center;gap:9px}.pnr-title-row .ttl{margin:0}
+.message-action{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:7px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx)}
+.message-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.message-action:hover,.message-action.copied{color:#fff;background:var(--ac);border-color:var(--ac)}
+.message-action.copied svg path:first-child{fill:currentColor;stroke:currentColor}.message-action.copied svg path:last-child{stroke:var(--sf)}
+body.presentation-mode .message-action{display:none}
